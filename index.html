@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Starloom · Free Constellation Puzzle Game | 星灯拼图</title>
+<meta name="description" content="Rotate glowing tiles to complete 12 constellations. Play Starloom free in your browser, with a daily challenge, hints and local save.">
+<link rel="canonical" href="https://yaohongli3690-web.github.io/starloom/">
+<meta property="og:title" content="Starloom — Can you light every star?">
+<meta property="og:image" content="https://yaohongli3690-web.github.io/starloom/cover.png">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f5f4ff;font:15px/1.45 system-ui,sans-serif;min-height:100svh;background:radial-gradient(ellipse at 45% 44%,#243760,transparent 58%),linear-gradient(155deg,#070f21,#131431 70%,#282451);text-align:center}body:before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(1px 1px at 20% 70%,#ffffff9a,transparent) 0 0/73px 67px,radial-gradient(1.5px 1.5px at 64% 40%,#b9e8ff99,transparent) 0 0/133px 103px;z-index:-1}
+main{max-width:510px;margin:auto;padding:clamp(14px,3svh,36px) 12px}header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}header{color:#bbc9ee;font-weight:650;letter-spacing:3px;font-size:12px}b{color:#ffd78d;font-size:19px;vertical-align:middle}button{touch-action:manipulation;cursor:pointer;background:#1a2543;border:1px solid #ffffff25;border-radius:14px;color:inherit;font:inherit;padding:10px 13px}button:hover{border-color:white}button:disabled{cursor:default;opacity:.35}#lang{padding:5px 12px;border-radius:24px;letter-spacing:1px}
+h1{font-size:clamp(24px,4svh,36px);margin:2svh 0 5px;letter-spacing:.05em}small{color:#a2b7e4;font-size:13px;letter-spacing:1px}
+article{margin:2svh auto;position:relative;display:grid;place-items:center;width:min(78vw,38svh,340px);aspect-ratio:1;border:1px solid #8baaff31;border-radius:50%;background:linear-gradient(45deg,transparent 49.8%,#ffffff14 50%,transparent 50.2%),linear-gradient(-45deg,transparent 49.8%,#ffffff14 50%,transparent 50.2%)}
+article:before{content:'';position:absolute;inset:6%;border:1px dashed #b8d1ff3b;border-radius:50%}article:after{content:'✧';position:absolute;top:50%;left:0;transform:translate(-50%,-50%);color:#ffdd98;font-size:25px}
+#board{width:81%;aspect-ratio:1;position:relative;display:grid;gap:4px}#board button{padding:0;border-radius:20%;background:#142542;box-shadow:inset 0 0 15px #6287ff24;border:1px solid #829fd8aa;color:#8faadc;font-size:clamp(15px,3svh,24px)}#board button.filled,i{background:linear-gradient(150deg,#ffffff70,transparent 55%),var(--c);color:#132138;border:1px solid #ffffff9f;box-shadow:0 0 17px color-mix(in srgb,var(--c) 28%,transparent),inset 0 -3px #17284630}
+#board .preview{outline:2px solid var(--c);outline-offset:-3px;filter:brightness(1.5)}#board .hint{outline:3px solid #ffe090;outline-offset:-4px;color:white}
+p{margin:1.5svh 0;color:#dbe5ff;font-size:14px;min-height:2.9em;display:grid;align-items:center}
+section button{flex:1;display:grid;place-content:center;height:clamp(78px,11svh,102px);padding:0;background:#101932be}section button.active{border:2px solid var(--c);box-shadow:0 0 20px #87afff18;background:#283559}section span{display:grid;gap:2px}i{font:normal 11px/1 system-ui;width:clamp(13px,4.3vw,20px);aspect-ratio:1;border-radius:25%;display:grid;place-items:center}i:first-child{outline:2px solid #fff;outline-offset:-2px;border-radius:50%}
+footer{margin-top:2svh}footer button{flex:1;padding:13px 0;font-size:14px}#rotate,#next{background:#ffdc9b;color:#202339;font-weight:700}#next{width:100%;font-size:18px;padding:15px} [hidden]{display:none!important}
+
+header span{margin-right:auto}header button,#lang{font-size:13px;padding:7px 10px;letter-spacing:0;min-height:36px}h1{font-size:clamp(22px,3.5svh,30px);margin:0 0 5px}small{letter-spacing:0}nav{display:flex;justify-content:center;gap:12px;margin:1svh 0}nav button{font-size:14px;padding:7px 16px;border-radius:22px}#daily{color:#ffdc9b;border-color:#ffdc9b68}
+main{padding:1.5svh 10px}article{width:min(86vw,42svh,365px);margin:1svh auto}#board{width:89%;gap:3px}article:after{display:none}p{margin:1svh 0}footer{margin:1svh 0}section{gap:4px}section button{height:clamp(66px,11svh,90px)}i{width:clamp(9px,3vw,16px);font-size:clamp(8px,2.8vw,12px)}section span{gap:1px}
+dialog{background:#101932;color:white;border-radius:22px;border:1px solid #889ed0;padding:18px;width:min(94vw,424px)}dialog::backdrop{background:#060920bb}#list{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:15px 0}#list button{padding:10px 0;font-size:14px}#list button.done{color:#ffdc9b}#list button.current{border-color:#76eedf}#storage{font-size:12px;color:#ffd78d}
+@media(prefers-reduced-motion:no-preference){.won .filled{animation:glow .7s ease-in-out} @keyframes glow{50%{filter:brightness(1.5);transform:scale(.86)}}}
+@media(max-height:600px){main{padding-top:5px}h1{font-size:19px}nav button{padding:5px 12px}footer button{padding:10px 0}p{font-size:13px}article{width:min(81vw,40svh)}}
+</style>
+<main><header><span><b>✦</b> STARLOOM</span><button id="sound"></button><button id="lang">EN</button></header>
+<h1>Starloom</h1><nav><button id="levels"></button><button id="daily"></button></nav><small></small><article><div id="board"></div></article>
+<p role="status"></p><section></section>
+<footer><button id="undo"></button><button id="rotate"></button><button id="help"></button><button id="reset"></button></footer>
+<button id="next" hidden></button><div id="storage"></div></main>
+<dialog><strong></strong><div id="list"></div><button id="close"></button></dialog>
+<script>
+const $=s=>document.querySelector(s),levels=[
+['AA./BBC/..C','001','火花','Spark'],
+['.AA./BBAC/B.DC/..DD','1213','弯月','Crescent'],
+['..A../.BAAC/BBDCC/.BDDE/..DEE','21312','风筝','Kite'],
+['.AAA./.BAC./BBCCC/BDDEE/..DE.','30123','灯塔','Beacon'],
+['AA.BB/.AAB./.CCB./DDCEE/.DDE.','13321','双子','Twins'],
+['..AA./BBAAC/.BCCC/DBEEE/DDDE.','31213','流星','Meteor'],
+['.AABB./AAC.BB/.CCDD./E.CDF./EE.DFF/.E..F.','231312','极光','Aurora'],
+['..AA../BAACCD/BBBCDD/.E.CD./.EEFFF/..EF..','312123','海潮','Tide'],
+['AA..BB/.AA.BC/.ADBBC/EDDDCC/EE.FFC/.EEFF.','132123','飞燕','Swift'],
+['..AAA./.BBAC./DBBACF/DDDCCF/.DEE.F/..EEFF','213312','灯笼','Lantern'],
+['.AA.B./.AABB./CADDBB/CCDDEF/.CDEEF/.CEEFF','331231','星港','Harbor'],
+['.AABBB/AAABCB/DDCCC./.DDECF/.DEEFF/..EEFF','132132','星冠','Crown']],
+colors=['#64dfdc','#ffc678','#c0a1ff','#fa98b4','#9cde83','#8bbcff'],marks='✦✹◆✶✚●'
+const storeKey='starloom.v2',today=()=>Math.floor(Date.now()/86400000)
+let data={done:{},games:{}},canSave=true
+try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.games&&saved?.done)data=saved}catch{canSave=false}
+let en=data.en??!navigator.language.startsWith('zh'),sound=data.sound??true,l=data.l??0,day=data.day===today()?data.day:null,audio,
+n,targets,pieces,selected,placed,historyList,hint=[],msg=0
+const t=(a,b)=>en?b:a, key=(x,y)=>x+','+y
+function chime(notes){
+ if(!sound)return
+ try{
+  audio??=new AudioContext()
+  if(audio.state==='suspended')audio.resume().catch(()=>{})
+  notes.forEach((hz,i)=>{
+   let o=audio.createOscillator(),g=audio.createGain(),a=audio.currentTime+i*.1
+   o.frequency.value=hz;o.connect(g);g.connect(audio.destination)
+   g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.075,a+.012);g.gain.exponentialRampToValueAtTime(.001,a+.32)
+   o.start(a);o.stop(a+.35)
+  })
+ }catch{}
+}
+function slot(){return day?'daily-'+day:'stage-'+l}
+function save(){
+ Object.assign(data,{l,en,sound,day})
+ data.games[slot()]={placed,pieces,historyList,selected}
+ if(selected==null)data.done[slot()]=true
+ for(const k in data.games)if(k.startsWith('daily-')&&k!=='daily-'+today()&&k!==slot()){delete data.games[k];delete data.done[k]}
+ try{localStorage.setItem(storeKey,JSON.stringify(data))}catch{canSave=false}
+ $('#storage').textContent=canSave?'':t('本次进度仅在页面打开期间保留','Storage unavailable. Keep this tab open to play.')
+}
+function normalize(shape){
+ let sorted=shape.slice().sort(([x,y],[a,b])=>y-b||x-a),[u,v]=sorted[0]
+ return sorted.map(([x,y])=>[x-u,y-v])
+}
+function rotate(s,k=1){while(k--)s=normalize(s.map(([x,y])=>[-y,x]));return s}
+function start(resume=false){
+ const [map,angles]=levels[l];let rows=map.split('/');n=rows.length;targets=[];pieces=[]
+ if(day)for(let k=0;k<1+Math.floor(day/9)%3;k++)rows=rows.map((_,i)=>rows.map(r=>r[i]).reverse().join(''))
+ rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!='.'){targets.push(key(x,y));(pieces[ch.charCodeAt()-65]??=[]).push([x,y])}}))
+ pieces=pieces.map((s,i)=>rotate(normalize(s),+angles[i]));selected=0;placed={};historyList=[]
+ let old=data.games[slot()]
+ if(resume&&old&&(!data.done[slot()]||old.selected!=null||resume==='boot')){
+  placed=old.placed;pieces=old.pieces;historyList=old.historyList;selected=old.selected
+ }
+ clear();draw()
+}
+function clear(){hint=[];msg=0}
+function cells(shape,pos){const [a,b]=pos.split(',').map(Number);return shape.map(([x,y])=>key(x+a,y+b))}
+function legal(c,used){return c.every(p=>targets.includes(p)&&!(p in used))}
+function solve(ids,used){
+ // Cover the earliest free square. Each shape is anchored at its first square.
+ let path=[]
+ function search(left){
+  if(!left.length)return true
+  let pos=targets.find(p=>!(p in used))
+  for(let id of left){
+   let s=pieces[id],seen=new Set()
+   for(let k=0;k<4;k++,s=rotate(s)){
+    let sig=s.join(';');if(seen.has(sig))break;seen.add(sig)
+    let c=cells(s,pos)
+    if(!legal(c,used))continue
+    c.forEach(p=>used[p]=id);path.push({id,s,c})
+    if(search(left.filter(v=>v!==id)))return true
+    path.pop();c.forEach(p=>delete used[p])
+   }
+  }
+  return false
+ }
+ used={...used}
+ return search(ids)&&path.find(m=>m.id===selected)
+}
+function remaining(){return pieces.map((_,i)=>i).filter(i=>!historyList.includes(i))}
+function place(pos){
+ if(selected==null)return
+ clear();let c=cells(pieces[selected],pos)
+ if(!legal(c,placed))msg=1
+ else{historyList.push(selected);c.forEach(p=>placed[p]=selected);selected=remaining()[0];chime(selected==null?[392,494,587,784,988]:[392+historyList.length*48])}
+ draw()
+}
+function draw(){
+ save()
+ $('#levels').textContent=t('选关','Levels')+'  '+Object.keys(data.done).filter(k=>k.startsWith('stage-')).length+'/12'
+ $('#daily').textContent=t('每日挑战','Daily')+(data.done['daily-'+today()]?' ✓':' ✧')
+ $('#sound').textContent=sound?t('音效 开','Sound on'):t('音效 关','Sound off')
+ $('#sound').setAttribute('aria-pressed',sound)
+ const win=selected==null,area=$('#board'),tray=$('section')
+ document.documentElement.lang=en?'en':'zh-CN'
+ $('#lang').textContent=t('EN','中文')
+ $('h1').textContent=t('星灯拼图','Starloom')
+ $('small').textContent=(day?t('每日 ','Daily ')+new Date(day*86400000).toISOString().slice(5,10)+' UTC':t('第 '+(l+1)+' 关','LEVEL '+(l+1)))+'　·　'+levels[l][en?3:2]+'　·　'+Object.keys(placed).length+' / '+targets.length
+ area.classList.toggle("won",win);area.replaceChildren();area.style.gridTemplateColumns=area.style.gridTemplateRows='repeat('+n+',1fr)'
+ for(const pos of targets){
+  let [x,y]=pos.split(',').map(Number),b=document.createElement('button'),id=placed[pos]
+  b.dataset.pos=pos;b.style.gridArea=(y+1)+' / '+(x+1);b.setAttribute('aria-label',t('行 '+(y+1)+' 列 '+(x+1),'Row '+(y+1)+' column '+(x+1)))
+  b.style.setProperty('--c',colors[id??selected]);b.textContent=marks[id]||'✧'
+  if(id!=null)b.className='filled'
+  if(hint.includes(pos)){b.className='hint';b.textContent=pos===hint[0]?'◎':'·'}
+  b.onclick=()=>place(pos)
+  b.onmouseenter=()=>{if(!win){let c=cells(pieces[selected],pos);if(legal(c,placed))for(let el of area.children)el.classList.toggle('preview',c.includes(el.dataset.pos))}}
+  b.onmouseleave=()=>{for(let el of area.children)el.classList.remove('preview')}
+  area.append(b)
+ }
+ tray.replaceChildren();tray.hidden=win;$('#next').hidden=!win
+ pieces.forEach((s,id)=>{
+  let b=document.createElement('button'),grid=document.createElement('span'),min=Math.min(...s.map(p=>p[0]))
+  b.disabled=historyList.includes(id);b.style.setProperty('--c',colors[id]);b.setAttribute('aria-label',t('星片 ','Piece ')+(id+1))
+  if(id===selected)b.className='active'
+  s.forEach(([x,y])=>{let i=document.createElement('i');i.textContent=marks[id];i.style.gridArea=(y+1)+' / '+(x-min+1);grid.append(i)})
+  b.append(grid);b.onclick=()=>{clear();selected=id;draw()};tray.append(b)
+ })
+ $('p').textContent=win?t('✦ 星图点亮了！','✦ Constellation complete!'):[
+ t('选一片星光，点击星盘空格放置。圆圈对准落点。','Pick a piece. Tap a star to place its circled tile there.'),
+ t('这里放不下。试试旋转，或换个落点。','No room here. Rotate or pick another spot.'),
+ t('已调整方向，点击 ◎ 放下这片。','Piece aligned. Tap ◎ to place it.'),
+ t('当前摆法无法铺满，请撤销一步。','No solution from here. Undo a move.')
+ ][msg]
+ $('#undo').textContent=t('↶ 撤销','↶ Undo');$('#undo').disabled=!historyList.length
+ $('#rotate').textContent=t('⟳ 旋转','⟳ Rotate');$('#rotate').disabled=win
+ $('#help').textContent=t('✧ 提示','✧ Hint');$('#help').disabled=win
+ $('#reset').textContent=t('重置','Reset');$('#next').textContent=day?t('返回星图','Back to levels'):l===levels.length-1?t('再玩一次','Play again'):t('下一关 →','Next level →')
+}
+$('#rotate').onclick=()=>{clear();pieces[selected]=rotate(pieces[selected]);draw()}
+$('#lang').onclick=()=>{en=!en;draw()}
+$('#undo').onclick=()=>{clear();selected=historyList.pop();for(const p in placed)if(placed[p]===selected)delete placed[p];draw()}
+$('#help').onclick=()=>{clear();let move=solve([selected,...remaining().filter(i=>i!==selected)],placed);if(move){pieces[selected]=move.s;hint=move.c;msg=2}else msg=3;draw()}
+$('#reset').onclick=()=>start()
+$('#next').onclick=()=>{if(day)return $('#levels').click();l=(l+1)%levels.length;start(true)}
+$('#sound').onclick=()=>{sound=!sound;chime([523,659]);draw()}
+$('#levels').onclick=()=>{
+ $('strong').textContent=t('星图 · 选择关卡','Constellations')
+ $('#close').textContent=t('关闭','Close')
+ $('#list').replaceChildren()
+ levels.forEach((level,i)=>{
+  const b=document.createElement('button'),done=data.done['stage-'+i]
+  b.dataset.level=i+1;b.classList.toggle('done',!!done);b.classList.toggle('current',i===l&&!day)
+  b.append((done?'✓ ':'')+(i+1),document.createElement('br'),level[en?3:2])
+  b.onclick=()=>{$('dialog').close();day=null;l=i;start(true)}
+  $('#list').append(b)
+ })
+ $('dialog').showModal()
+}
+$('#close').onclick=()=>$('dialog').close()
+$('#daily').onclick=()=>{day=today();l=3+day%9;start(true)}
+start('boot')
+</script></html>
