@@ -21,12 +21,16 @@ main{padding:1.5svh 10px}article{width:min(86vw,42svh,365px);margin:1svh auto}#b
 dialog{background:#101932;color:white;border-radius:22px;border:1px solid #889ed0;padding:18px;width:min(94vw,424px)}dialog::backdrop{background:#060920bb}#list{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:15px 0}#list button{padding:10px 0;font-size:14px}#list button.done{color:#ffdc9b}#list button.current{border-color:#76eedf}#storage{font-size:12px;color:#ffd78d}
 @media(prefers-reduced-motion:no-preference){.won .filled{animation:glow .7s ease-in-out} @keyframes glow{50%{filter:brightness(1.5);transform:scale(.86)}}}
 @media(max-height:600px){main{padding-top:5px}h1{font-size:19px}nav button{padding:5px 12px}footer button{padding:10px 0}p{font-size:13px}article{width:min(81vw,40svh)}}
+#board{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#board button:focus-visible{outline:3px solid white}
+#board .blocked{outline:2px dashed #ff907b;outline-offset:-3px}
+#board .preview{background:var(--c);color:#122131}
 </style>
 <main><header><span><b>✦</b> STARLOOM</span><button id="sound"></button><button id="lang">EN</button></header>
 <h1>Starloom</h1><nav><button id="levels"></button><button id="daily"></button></nav><small></small><article><div id="board"></div></article>
 <p role="status"></p><section></section>
 <footer><button id="undo"></button><button id="rotate"></button><button id="help"></button><button id="reset"></button></footer>
-<button id="next" hidden></button><div id="storage"></div></main>
+<button id="next" hidden></button><div id="storage"></div><a href="./arcade/" id="arcade" style="display:inline-block;color:#aec5ed;margin-top:10px;font-size:13px">更多游戏 · Arcade ↗</a></main>
 <dialog><strong></strong><div id="list"></div><button id="close"></button></dialog>
 <script>
 const $=s=>document.querySelector(s),levels=[
@@ -45,8 +49,8 @@ const $=s=>document.querySelector(s),levels=[
 colors=['#64dfdc','#ffc678','#c0a1ff','#fa98b4','#9cde83','#8bbcff'],marks='✦✹◆✶✚●'
 const storeKey='starloom.v2',today=()=>Math.floor(Date.now()/86400000)
 let data={done:{},games:{}},canSave=true
-try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.games&&saved?.done)data=saved}catch{canSave=false}
-let en=data.en??!navigator.language.startsWith('zh'),sound=data.sound??true,l=data.l??0,day=data.day===today()?data.day:null,audio,
+try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved && [saved.games,saved.done].every(x=>x && x.constructor===Object))data=saved}catch{canSave=false}
+let en=data.en??!navigator.language.startsWith('zh'),sound=data.sound??true,l=Number.isInteger(data.l)&&levels[data.l]?data.l:0,day=data.day===today()?data.day:null,audio,
 n,targets,pieces,selected,placed,historyList,hint=[],msg=0
 const t=(a,b)=>en?b:a, key=(x,y)=>x+','+y
 function chime(notes){
@@ -76,13 +80,27 @@ function normalize(shape){
  return sorted.map(([x,y])=>[x-u,y-v])
 }
 function rotate(s,k=1){while(k--)s=normalize(s.map(([x,y])=>[-y,x]));return s}
+function validGame(g){
+ if(!g || !Array.isArray(g.pieces) || g.pieces.length!==pieces.length || !Array.isArray(g.historyList) || !g.placed || g.placed.constructor!==Object)return false
+ const used=new Set(g.historyList)
+ if(used.size!==g.historyList.length || [...used].some(i=>!Number.isInteger(i)||!pieces[i]))return false
+ if(used.size===pieces.length?g.selected!=null:!Number.isInteger(g.selected)||!pieces[g.selected]||used.has(g.selected))return false
+ if(Object.entries(g.placed).some(([pos,id])=>!targets.includes(pos)||!used.has(id)))return false
+ return pieces.every((shape,i)=>{
+  const saved=g.pieces[i]
+  if(![0,1,2,3].some(k=>JSON.stringify(rotate(shape,k))===JSON.stringify(saved)))return false
+  if(!used.has(i))return true
+  const points=Object.keys(g.placed).filter(p=>g.placed[p]===i).map(p=>p.split(',').map(Number))
+  return points.length===shape.length&&JSON.stringify(normalize(points))===JSON.stringify(saved)
+ })
+}
 function start(resume=false){
  const [map,angles]=levels[l];let rows=map.split('/');n=rows.length;targets=[];pieces=[]
  if(day)for(let k=0;k<1+Math.floor(day/9)%3;k++)rows=rows.map((_,i)=>rows.map(r=>r[i]).reverse().join(''))
  rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!='.'){targets.push(key(x,y));(pieces[ch.charCodeAt()-65]??=[]).push([x,y])}}))
  pieces=pieces.map((s,i)=>rotate(normalize(s),+angles[i]));selected=0;placed={};historyList=[]
  let old=data.games[slot()]
- if(resume&&old&&(!data.done[slot()]||old.selected!=null||resume==='boot')){
+ if(resume&&validGame(old)&&(!data.done[slot()]||old.selected!=null||resume==='boot')){
   placed=old.placed;pieces=old.pieces;historyList=old.historyList;selected=old.selected
  }
  clear();draw()
@@ -121,7 +139,7 @@ function place(pos){
  draw()
 }
 function draw(){
- save()
+ cancelSlide();save()
  $('#levels').textContent=t('选关','Levels')+'  '+Object.keys(data.done).filter(k=>k.startsWith('stage-')).length+'/12'
  $('#daily').textContent=t('每日挑战','Daily')+(data.done['daily-'+today()]?' ✓':' ✧')
  $('#sound').textContent=sound?t('音效 开','Sound on'):t('音效 关','Sound off')
@@ -138,7 +156,7 @@ function draw(){
   b.style.setProperty('--c',colors[id??selected]);b.textContent=marks[id]||'✧'
   if(id!=null)b.className='filled'
   if(hint.includes(pos)){b.className='hint';b.textContent=pos===hint[0]?'◎':'·'}
-  b.onclick=()=>place(pos)
+  b.onclick=e=>{if(!e.pointerType||e.pointerType==='mouse')place(pos)}
   b.onmouseenter=()=>{if(!win){let c=cells(pieces[selected],pos);if(legal(c,placed))for(let el of area.children)el.classList.toggle('preview',c.includes(el.dataset.pos))}}
   b.onmouseleave=()=>{for(let el of area.children)el.classList.remove('preview')}
   area.append(b)
@@ -152,7 +170,7 @@ function draw(){
   b.append(grid);b.onclick=()=>{clear();selected=id;draw()};tray.append(b)
  })
  $('p').textContent=win?t('✦ 星图点亮了！','✦ Constellation complete!'):[
- t('选一片星光，点击星盘空格放置。圆圈对准落点。','Pick a piece. Tap a star to place its circled tile there.'),
+ t('点星格放置，按住滑动预览，滑到盘外松手取消。','Tap a star or slide to preview. Release outside to cancel.'),
  t('这里放不下。试试旋转，或换个落点。','No room here. Rotate or pick another spot.'),
  t('已调整方向，点击 ◎ 放下这片。','Piece aligned. Tap ◎ to place it.'),
  t('当前摆法无法铺满，请撤销一步。','No solution from here. Undo a move.')
@@ -162,6 +180,39 @@ function draw(){
  $('#help').textContent=t('✧ 提示','✧ Hint');$('#help').disabled=win
  $('#reset').textContent=t('重置','Reset');$('#next').textContent=day?t('返回星图','Back to levels'):l===levels.length-1?t('再玩一次','Play again'):t('下一关 →','Next level →')
 }
+// Keep the same finger in charge through a slide. Release outside the grid cancels.
+const board=$('#board')
+let finger=null,landing=null
+function preview(x,y){
+ const b=document.elementFromPoint(x,y)?.closest('[data-pos]')
+ landing=b&&board.contains(b)?b.dataset.pos:null
+ const c=landing?cells(pieces[selected],landing):[],fits=legal(c,placed)
+ for(const el of board.children){
+  el.classList.toggle('preview',fits&&c.includes(el.dataset.pos))
+  el.classList.toggle('blocked',!fits&&el.dataset.pos===landing)
+ }
+}
+function cancelSlide(){
+ finger=landing=null
+ for(const el of board.children)el.classList.remove('preview','blocked')
+}
+board.onpointerdown=e=>{
+ if(e.pointerType==='mouse'||finger!==null||selected==null||!e.target.dataset.pos)return
+ e.preventDefault();finger=e.pointerId;board.setPointerCapture(finger);preview(e.clientX,e.clientY)
+}
+board.onpointermove=e=>{if(e.pointerId===finger)preview(e.clientX,e.clientY)}
+board.onpointerup=e=>{
+ if(e.pointerId!==finger)return
+ preview(e.clientX,e.clientY);const pos=landing;cancelSlide()
+ if(pos)place(pos)
+}
+board.onpointercancel=board.onlostpointercapture=e=>{if(e.pointerId===finger)cancelSlide()}
+window.addEventListener('blur',cancelSlide)
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||$('dialog').open)return
+ const id={KeyR:'rotate',KeyZ:'undo',KeyH:'help'}[e.code]
+ if(id){e.preventDefault();$('#'+id).click()}
+})
 $('#rotate').onclick=()=>{clear();pieces[selected]=rotate(pieces[selected]);draw()}
 $('#lang').onclick=()=>{en=!en;draw()}
 $('#undo').onclick=()=>{clear();selected=historyList.pop();for(const p in placed)if(placed[p]===selected)delete placed[p];draw()}

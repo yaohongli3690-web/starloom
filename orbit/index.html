@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090c23">
+<meta name="description" content="星环救援，单键太空时机挑战。Time your launch to rescue 34 astronauts across 9 orbital missions. Free to play on mobile or desktop.">
+<title>星环救援 · Orbit Lifeline</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 38%,#202354,transparent 50%),radial-gradient(ellipse at 88% 75%,#281a48,transparent 50%),#070b21;color:#f7f7ff;font:16px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center;touch-action:manipulation}
+#sky{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:-1}
+main{width:min(94vw,620px);padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+header,.stats,.controls,.foot{display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px}
+header{margin-bottom:6px}
+b,h1,p{margin:0}
+h1{font-size:clamp(17px,5vw,27px);line-height:1.2;letter-spacing:.03em}
+small{font:700 10px monospace;letter-spacing:.16em;color:#a6b4e0}
+button,select{border:1px solid #adb5eb40;border-radius:13px;color:inherit;background:#192240;cursor:pointer;font:700 14px system-ui;padding:0 12px;min-width:42px;height:43px}
+button:hover,select:hover{background:#343e68}button:active{transform:scale(.97)}
+button:focus-visible,select:focus-visible{outline:3px solid #fff}
+nav{display:flex;gap:6px}nav button{padding:0 9px}
+#pause,#retry{font-size:19px}
+.stats{border-top:1px solid #ffffff23;padding:10px 0 0;font-size:15px}
+.stats div{text-align:center;display:grid;gap:3px}
+.stats small{letter-spacing:.05em}
+#lives{color:#ff9c91;letter-spacing:3px}
+#stage{width:min(100%,max(242px,calc(100svh - 316px)));aspect-ratio:1;position:relative;cursor:crosshair;user-select:none;-webkit-tap-highlight-color:transparent}
+svg{display:block;width:100%;height:100%}
+#cover{position:absolute;inset:12%;border-radius:50%;background:#0f1734f7;border:2px solid #8ccfff55;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 0 60px #0f143e}
+#cover[hidden]{display:none}
+#cover b{font-size:clamp(20px,5vw,30px)}
+#medal{font-size:26px;color:#ffc16d;letter-spacing:.12em;margin:5px}
+#summary{color:#bacdf8;font-size:14px}
+#hint{min-height:42px;font-size:15px;color:#cad4f5;display:grid;place-items:center;text-align:center;text-wrap:balance}
+#launch{width:100%;height:57px;border-radius:18px;background:#ffc47b;color:#282038;font-size:19px;border:none;box-shadow:inset 0 -4px #c77445;touch-action:manipulation}
+#launch[data-ready="1"]{background:#66ffe0;box-shadow:inset 0 -4px #26b69d,0 0 30px #3effcc48}
+#launch[data-mode="flight"]{opacity:.72}
+.foot{font:12px system-ui;color:#9da9d4}
+#score{color:#ffc47b}
+#launch,#stage{user-select:none}
+select{max-width:41%;min-width:88px}
+#launch{transition:background-color .05s}
+#stage{touch-action:manipulation}
+#title{font-weight:850}
+@media(max-width:370px){nav{gap:4px}nav button{padding:0 6px;min-width:35px}select{width:110px;padding:0 4px}.stats{font-size:13px}}
+@media(max-height:550px) and (orientation:landscape){main{display:grid;width:min(96vw,900px);grid-template-columns:46% 1fr;gap:5px 15px}#stage{grid-area:1/1/6/2;width:min(100%,92svh);align-self:center;justify-self:center}header{margin:0}h1{font-size:16px}nav button{min-width:32px;padding:0 5px}#launch{height:44px}.stats{font-size:13px}select{width:102px}#hint{font-size:14px}.foot{font-size:11px}}
+</style>
+<svg id="sky" aria-hidden="true"><defs><pattern id="dust" width="480" height="560" patternUnits="userSpaceOnUse"></pattern></defs><rect width="100%" height="100%" fill="url(#dust)"/></svg>
+<main>
+<header><div><small id="sub">ORBIT LIFELINE</small><h1 id="title">星环救援</h1></div>
+<nav><button id="lang">EN</button><button id="audio"></button><button id="pause">Ⅱ</button></nav></header>
+<section class="stats"><select id="sector"></select><div><small id="rescued"></small><b id="count"></b></div><div><small id="reserve"></small><b id="lives"></b></div><div><small id="stars"></small><b id="score"></b></div></section>
+<div id="stage">
+<svg viewBox="-260 -260 520 520" aria-hidden="true">
+<defs>
+<radialGradient id="halo"><stop stop-color="#58daff" stop-opacity=".55"/><stop offset="1" stop-color="#393fce" stop-opacity="0"/></radialGradient>
+<linearGradient id="sea" x1="0" x2=".7" y2=".95"><stop id="c0" stop-color="#ffe9aa"/><stop offset=".52" id="c1" stop-color="#ff8972"/><stop offset="1" id="c2" stop-color="#83387b"/></linearGradient>
+<linearGradient id="visor" x2=".3" y2="1"><stop stop-color="#64e5ff"/><stop offset=".38" stop-color="#2266ab"/><stop offset="1" stop-color="#081b48"/></linearGradient>
+<linearGradient id="band"><stop stop-color="#ffe8ae"/><stop offset="1" stop-color="#de779a"/></linearGradient>
+<clipPath id="orb"><circle r="81"/></clipPath>
+<g id="suit" stroke="#16204b" stroke-linecap="round" stroke-width="2">
+<path d="M-6 13l-4 9m14-8 4 8M-7 5l-10 6M7 5l11-9" stroke-width="10"/>
+<path d="M-6 13l-4 9m14-8 4 8M-7 5l-10 6M7 5l11-9" stroke="#ebf6ff" stroke-width="6"/>
+<rect x="-10" y="0" width="20" height="17" rx="6" fill="#eaf5ff"/>
+<rect x="-5" y="7" width="10" height="6" rx="2" fill="#ff9469"/>
+<circle cy="-8" r="15" fill="#eaf5ff"/><rect x="-12" y="-17" width="24" height="19" rx="8" fill="url(#visor)"/>
+<path d="M-8-10q1-4 6-4" stroke="white" fill="none"/><path d="M-15-8v4m30-4v4" stroke-width="5" stroke="#ffc16d"/>
+</g>
+<g id="ship" stroke-linejoin="round" stroke="#20214d" stroke-width="2">
+<path d="M-11-6 Q-43 0-11 6" fill="#ff8f67"/><path d="M-12-3Q-35 0-12 3" fill="#fff799" stroke="none"/>
+<path d="M5 0Q0-19-17-17L-11 0-17 17Q0 19 5 0" fill="#ff795f"/>
+<path d="M-14-8Q11-14 23 0Q11 14-14 8Z" fill="#edf7ff"/>
+<circle cx="6" r="6" fill="url(#visor)"/><path d="M-8-8V8" stroke="#fc8d6c" stroke-width="4"/>
+</g>
+</defs>
+<circle r="238" fill="url(#halo)"/>
+<g id="tracks" fill="none" stroke="#909cd4">
+<circle r="210" stroke-width="1.3"/><circle r="201" stroke-dasharray="1 10" stroke-width="3"/>
+<circle r="124" stroke="#98b5f9" stroke-dasharray="4 7"/>
+</g>
+<g transform="rotate(-21)">
+<ellipse rx="148" ry="26" fill="none" stroke="#d5bada" stroke-width="11" opacity=".85"/>
+<circle r="82" fill="url(#sea)" stroke="#fff3db" stroke-width="2"/>
+<g clip-path="url(#orb)">
+<path d="M-87-53Q-27-60 6-48T91-45M-91-15Q-65-9-35-14T39-8T90-13M-75 45Q-52 32-2 44T90 55" fill="none" stroke="#fff2bf" opacity=".46" stroke-width="10"/>
+<path d="M-89 22Q-47 12-7 23T92 26M-66-37H-23M15 7H55" stroke="#fffbf1" fill="none" stroke-width="5" opacity=".65" stroke-linecap="round"/>
+<path d="M49-90Q89 36-74 44L-23 102H95V-70Z" fill="#21185b" opacity=".39"/>
+</g>
+<path d="M-148 0A148 26 0 0 0 148 0" stroke="url(#band)" stroke-width="11" fill="none"/>
+<path d="M-154 0A154 35 0 0 0 154 0" stroke="#fff1d4" stroke-width="2" fill="none"/>
+<circle cx="-97" cy="-45" r="10" fill="#b2caf9"/><circle cx="-100" cy="-48" r="5" fill="#def7ff"/>
+</g>
+<g id="crew"></g>
+<g id="arm"><path id="ray" d="M145 0H246" fill="none" stroke-width="3" stroke-dasharray="5 6"/><circle id="aim" cx="210" r="10" fill="none" stroke-width="2"/><use href="#ship" x="124"/></g>
+<g id="pod" visibility="hidden"><line x1="124" x2="210" stroke="#eefaff" stroke-width="2"/><circle r="12" fill="#6cffde" stroke="white" stroke-width="3"/></g>
+<g id="sparks"></g>
+</svg>
+<div id="cover" hidden><b id="result"></b><div id="medal"></div><p id="summary"></p></div>
+</div>
+<p id="hint" aria-live="polite"></p>
+<div class="controls"><button id="retry">↺</button><button id="launch"></button></div>
+<div class="foot"><span id="help"></span><span id="best"></span></div>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), TAU=Math.PI*2, abs=Math.abs, key="orbit-lifeline-1"
+let seed=271, rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+$('dust').innerHTML=Array.from({length:145},(_,i)=>'<circle cx="'+rnd()*480+'" cy="'+rnd()*560+'" r="'+(i%11?rnd()+.22:1.6)+'" opacity="'+(.15+rnd()*.68)+'" fill="#bcdcff"/>').join('')+'<path d="M52 41l1.8 8L62 51l-8 2-2 8-2-8-8-2 8-2Z" fill="#ffddaf"/>'
+let data={}
+try{data=JSON.parse(localStorage.getItem(key))||{}}catch{}
+let wins=Array.from({length:9},(_,i)=>[1,2,3].includes(data.wins?.[i])?data.wins[i]:0)
+const open=()=>wins.includes(0)?wins.indexOf(0):8
+let zh=String(new URLSearchParams(location.search).get('lang')||data.lang||navigator.language).startsWith('zh'),sound=data.sound!==false, ac
+const T=(a,b)=>zh?a:b
+function save(){try{localStorage.setItem(key,JSON.stringify({wins,lang:T('zh','en'),sound}))}catch{}}
+function tone(freq,len=.14,delay=0){
+ if(!sound)return
+ try{
+ ac??=new (window.AudioContext||window.webkitAudioContext)()
+ if(ac.state==='suspended')ac.resume()
+ let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay
+ o.frequency.value=freq;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+len)
+ o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)
+ }catch{}
+}
+const names=[['晨曦','Dawn'],['薄荷','Mint'],['紫雾','Mist'],['赤沙','Dune'],['蓝湾','Bay'],['极光','Aurora'],['日冕','Flare'],['翡翠','Jade'],['星核','Nova']]
+const colors=[['#ffe9aa','#ff8972','#83387b'],['#c5fff9','#31d1c7','#3159aa'],['#f7ddff','#c18cff','#7133af']]
+let level,t,angle,crew,miss,mode,paused,flight,flash,last,chain,perfect,earned
+const dAngle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
+function config(n){return {size:2+Math.floor(n/2),speed:1.05+n*.118,drift:n<2?0:.12+n*.022,tol:.32-n*.016}}
+function reset(n){
+ level=n;t=0;angle=-Math.PI/2;miss=chain=perfect=earned=0;mode='play';paused=false;flight=null;flash=0;last=performance.now()
+ const cfg=config(n)
+ crew=Array.from({length:cfg.size},(_,i)=>({a:angle+1.1+i*TAU/cfg.size,w:cfg.drift*(i%2&&n>=4?1:-1),alive:true}))
+ $('crew').innerHTML=crew.map((_,i)=>'<g id="a'+i+'"><circle r="30" stroke="#a1cdfc" fill="#121b42" fill-opacity=".64" stroke-dasharray="4 5"/><use href="#suit"/></g>').join('')
+ $('sparks').innerHTML=''
+ colors[n%3].forEach((x,i)=>$('c'+i).setAttribute('stop-color',x))
+ ui();draw()
+}
+function ui(){
+ document.documentElement.lang=T('zh-CN','en');document.title=$('title').textContent=T('星环救援','Orbit Lifeline')
+ $('sub').textContent=T('ORBIT LIFELINE','RESCUE  /  09')
+ $('lang').textContent=T('EN','中文')
+ $('lang').ariaLabel=T('Switch to English','切换为中文')
+ $('audio').ariaLabel=sound?T('关闭声音','Mute sound'):T('开启声音','Enable sound')
+ $('audio').textContent=sound?T('声音','SFX'):T('静音','Mute')
+ $('audio').setAttribute('aria-pressed',sound)
+ $('pause').textContent=paused?'▶':'Ⅱ';$('pause').disabled=!['play','flight'].includes(mode)
+ $('pause').ariaLabel=paused?T('继续','Resume'):T('暂停','Pause')
+ $('retry').ariaLabel=T('重玩本关','Restart');$('retry').title=$('retry').ariaLabel
+ $('sector').ariaLabel=T('选择星区','Sector')
+ $('sector').innerHTML=names.map((x,i)=>'<option value="'+i+'" '+(i>open()?'disabled':'')+(i===level?' selected':'')+'>'+String(i+1).padStart(2,'0')+' · '+T(...x)+' '+('★'.repeat(wins[i]))+'</option>').join('')
+ $('rescued').textContent=T('获救','SAVED');$('reserve').textContent=T('护盾','SHIELDS');$('stars').textContent=T('星章','STARS')
+ $('count').textContent=crew.filter(c=>!c.alive).length+' / '+crew.length
+ $('lives').textContent='◆'.repeat(3-miss)+'◇'.repeat(miss)
+ $('score').textContent=wins.reduce((a,b)=>a+b,0)+' / 27'
+ $('help').textContent=T('点击星图或按空格 · 三次落空需重试','Tap orbit or Space · 3 misses end run')
+ $('best').textContent=T('精准 ','Bullseyes ')+perfect
+ $('cover').hidden=!paused&&['play','flight'].includes(mode)
+ $('result').textContent=paused?T('轨道暂停','Paused'):mode==='lost'?T('护盾耗尽','Shields down'):mode==='final'?T('全员归航','Fleet safe!'):T('救援成功','Crew safe!')
+ $('medal').textContent=paused?'Ⅱ':mode==='lost'?'◇ ◇ ◇':'★'.repeat(earned)+'☆'.repeat(3-earned)
+ $('summary').textContent=paused?T('准备好再出发','Ready when you are'):mode==='lost'?T('重新校准，再试一次','Recalibrate and retry'):T('精准命中 ','Bullseyes ')+perfect+' / '+crew.length
+}
+function target(){
+ let pick=null,err=Infinity
+ for(let c of crew)if(c.alive){
+  let e=abs(dAngle(c.a,angle))
+  if(e<err){err=e;pick=c}
+ }
+ return {pick,err,hit:err<=config(level).tol+miss*.06}
+}
+function text(id,v){let e=$(id);if(e.textContent!==v)e.textContent=v}
+function draw(){
+ let {pick,hit}=target(),ready=!paused&&mode==='play'&&hit
+ $('arm').setAttribute('transform','rotate('+angle*360/TAU+')')
+ const color=ready?'#66ffe0':'#ffcc8c'
+ $('ray').setAttribute('stroke',color);$('aim').setAttribute('stroke',color)
+ for(let [i,c]of crew.entries()){
+  let g=$('a'+i),locked=ready&&c===pick
+  if(locked&&g.parentNode&&g.parentNode.lastElementChild!==g)g.parentNode.appendChild(g)
+  g.setAttribute('visibility',c.alive?'visible':'hidden')
+  g.setAttribute('transform','translate('+210*Math.cos(c.a)+' '+210*Math.sin(c.a)+') rotate('+(14*Math.sin(t*1.8+i))+')')
+  g.firstElementChild.setAttribute('stroke',locked?'#66ffe0':'#a1cdfc')
+  g.firstElementChild.setAttribute('stroke-width',locked?'5':'1.6')
+  g.firstElementChild.setAttribute('stroke-dasharray',locked?'none':'4 5')
+ }
+ $('pod').setAttribute('visibility',mode==='flight'?'visible':'hidden')
+ if(mode==='flight'){
+  let x=Math.min(1,flight.age/.27),r=124+(flight.hit?86:130)*x,a=angle+(flight.hit?dAngle(flight.pick.a,angle)*x:0)
+  $('pod').setAttribute('transform','rotate('+a*360/TAU+')')
+  $('pod').lastElementChild.setAttribute('cx',r);$('pod').firstElementChild.setAttribute('x2',r)
+ }
+ let btn=$('launch')
+ btn.dataset.ready=ready?'1':'0';btn.dataset.mode=paused?'paused':mode
+ text('launch',paused?T('继续','Resume'):mode==='flight'?T('发射中','Launching'):mode==='lost'?T('再试一次','Retry'):mode==='won'?T('下一个星区','Next sector'):mode==='final'?T('重新启航','Play again'):ready?T('锁定！立即发射','Locked! Launch'):T('发射救援舱','Launch capsule'))
+ text('hint',paused?T('进度已暂停','Flight paused'):mode==='won'||mode==='final'?T('每次落空损失一枚星章','Keep all three stars by avoiding misses'):mode==='lost'?T('每次落空都会扩大下一次的瞄准范围','Each miss widens the lock zone'):mode==='flight'?(flight.hit?T('正在回收…','Retrieving…'):T('正在搜索…','Searching…')):flash>0?(flight.hit?(flight.err<.09?T('精准命中！','Bullseye!'):T('接回一名队员！','Crewmate safe!')):T('落空 · 瞄准范围扩大','Miss · Wider lock zone')):level<2?T('等虚线扫到宇航员，圆环变绿时发射','Launch when the dotted line turns the suit ring green'):T('队员在漂移，绿环亮起时发射','Crew drifting · Launch on a green ring'))
+}
+function finishShot(){
+ const f=flight
+ if(f.hit){
+  f.pick.alive=false
+  if(f.err<.09)perfect++
+  chain++
+  tone(520+chain*35);tone(780+chain*35,.2,.09)
+  const x=Math.cos(f.pick.a)*210,y=Math.sin(f.pick.a)*210
+  $('sparks').innerHTML=Array.from({length:12},(_,i)=>'<circle fill="'+(i%2?'#ffd785':'#72ffea')+'" cx="'+x+'" cy="'+y+'" r="3"><animate attributeName="cx" to="'+(x+Math.cos(i*TAU/12)*36)+'" dur=".43s" fill="freeze"/><animate attributeName="cy" to="'+(y+Math.sin(i*TAU/12)*36)+'" dur=".43s" fill="freeze"/><animate attributeName="r" to="0" dur=".43s" fill="freeze"/></circle>').join('')
+ } else {miss++;chain=0;tone(150,.32)}
+ flash=.75;mode='play'
+ if(miss===3)mode='lost'
+ if(crew.every(c=>!c.alive)){
+  earned=3-miss;wins[level]=Math.max(wins[level],earned);save()
+  mode=level===8?'final':'won'
+  tone(1050,.3,.23)
+ }
+ ui()
+}
+function fire(){
+ if(paused){togglePause();return}
+ if(mode==='flight')return
+ if(mode!=='play'){reset(mode==='won'?level+1:mode==='final'?0:level);return}
+ flight={...target(),age:0};mode='flight';tone(340);draw()
+}
+function togglePause(){
+ if(!['play','flight'].includes(mode))return
+ paused=!paused;last=performance.now();ui();draw()
+}
+function tick(now){
+ let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now
+ if(!paused&&mode==='play'){
+  t+=dt;flash-=dt
+  let speed=config(level).speed
+  angle=(angle+speed*dt*(1-miss*.1))%TAU
+  for(let c of crew)c.a=(c.a+c.w*dt)%TAU
+  draw()
+ }else if(!paused&&mode==='flight'){
+  flight.age+=dt;if(flight.age>=.31)finishShot()
+  draw()
+ }
+ requestAnimationFrame(tick)
+}
+$('stage').onclick=fire
+$('launch').onclick=fire
+$('lang').onclick=()=>{zh=!zh;save();ui();draw()}
+$('pause').onclick=togglePause
+$('audio').onclick=()=>{sound=!sound;save();tone(600);ui();draw()}
+$('retry').onclick=()=>reset(level)
+$('sector').onchange=e=>{reset(+e.target.value);e.target.blur()}
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.code==='Space'&&e.target.tagName==='BUTTON'&&e.target.id!=='launch')return
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)fire()}
+ if(e.code==='Escape'&&!e.repeat)togglePause()
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)togglePause()})
+reset(open());requestAnimationFrame(tick)
+</script>
+</html>
