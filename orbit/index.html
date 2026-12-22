@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090c23">
-<meta name="description" content="星环救援，单键太空时机挑战。Time your launch to rescue 34 astronauts across 9 orbital missions. Free to play on mobile or desktop.">
-<title>星环救援 · Orbit Lifeline</title>
+<meta name="description" content="环星接驳，单键太空时机挑战。Time your launch to rescue 34 astronauts across 9 orbital missions. Free to play on mobile or desktop.">
+<title>环星接驳 · Orbit Lifeline</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 38%,#202354,transparent 50%),radial-gradient(ellipse at 88% 75%,#281a48,transparent 50%),#070b21;color:#f7f7ff;font:16px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center;touch-action:manipulation}
 #sky{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:-1}
@@ -46,7 +46,7 @@ select{max-width:41%;min-width:88px}
 </style>
 <svg id="sky" aria-hidden="true"><defs><pattern id="dust" width="480" height="560" patternUnits="userSpaceOnUse"></pattern></defs><rect width="100%" height="100%" fill="url(#dust)"/></svg>
 <main>
-<header><div><small id="sub">ORBIT LIFELINE</small><h1 id="title">星环救援</h1></div>
+<header><div><small id="sub">ORBIT LIFELINE</small><h1 id="title">环星接驳</h1></div>
 <nav><button id="lang">EN</button><button id="audio"></button><button id="pause">Ⅱ</button></nav></header>
 <section class="stats"><select id="sector"></select><div><small id="rescued"></small><b id="count"></b></div><div><small id="reserve"></small><b id="lives"></b></div><div><small id="stars"></small><b id="score"></b></div></section>
 <div id="stage">
@@ -137,7 +137,7 @@ function reset(n){
  ui();draw()
 }
 function ui(){
- document.documentElement.lang=T('zh-CN','en');document.title=$('title').textContent=T('星环救援','Orbit Lifeline')
+ document.documentElement.lang=T('zh-CN','en');document.title=$('title').textContent=T('环星接驳','Orbit Lifeline')
  $('sub').textContent=T('ORBIT LIFELINE','RESCUE  /  09')
  $('lang').textContent=T('EN','中文')
  $('lang').ariaLabel=T('Switch to English','切换为中文')

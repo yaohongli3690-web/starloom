@@ -1,0 +1,163 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鸥湾邮航 · Gullwake Dispatch</title><meta name="description" content="Plan a postal boat route through 12 island puzzles. Deliver letters, ride the tides and reach the lighthouse.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#123f49;--cream:#fff9e7;--red:#c64729;--green:#126355}
+body{margin:0;color:var(--ink);font:600 15px/1.4 system-ui,sans-serif;background:#ede6ce;background-image:repeating-linear-gradient(55deg,#e3c99926 0 1px,transparent 1px 6px);min-height:100svh;display:grid;place-items:center}
+main{width:min(100%,570px);padding:12px clamp(9px,2vw,18px);background:var(--cream);box-shadow:0 12px 48px #79553120;border-block:6px solid transparent;border-image:repeating-linear-gradient(120deg,#bf4d30 0 13px,#fff2d6 13px 26px,#196578 26px 39px,#fff2d6 39px 52px) 6}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+small{display:block;font-size:10px;letter-spacing:3px;color:var(--red)}
+h1{font:900 clamp(20px,4vw,28px)/1.2 Georgia,serif;margin:3px 0}
+button{font:inherit;cursor:pointer;background:#f7edce;color:inherit;border:1px solid #dfcea7;border-radius:11px;padding:8px 11px;min-height:40px;touch-action:manipulation}
+button:hover:not(:disabled){filter:brightness(.96)}button:active{transform:translateY(1px)}button:disabled{opacity:.43;cursor:auto}
+header div{margin-right:auto}header button{font-size:13px;padding:6px 9px}
+section{margin:10px 0 7px;font-size:14px}section strong{font-size:17px}section b{padding:4px 9px;background:#ebe5c7;border-radius:7px}
+#map{display:block;width:100%;max-height:max(318px,61svh);margin:auto;border-radius:17px;background:#73cfc6}
+#map text{pointer-events:none;font-weight:900}
+.isle{cursor:pointer;touch-action:manipulation;outline:none}
+.halo{fill:transparent;stroke:transparent;stroke-width:4}
+.reach .halo{stroke:white;stroke-dasharray:5 6}
+.isle:hover .halo,.isle:focus .halo,.suggested .halo{stroke:#ffe65e;stroke-width:7;stroke-dasharray:none}
+#wait.suggested{outline:4px solid #ed9f27}
+#readout{font-size:14px;min-height:3.5em;display:grid;align-content:center;padding:5px 1px;color:#255a60}
+#readout strong{color:var(--red)}
+footer button{flex:1;padding:9px 2px;font-size:14px}
+#wait,#next,#resume{background:var(--green);border-color:transparent;color:white}
+#hint{background:#ffe6a1;border-color:#edc664}
+dialog{border:0;background:var(--cream);color:var(--ink);width:min(92%,386px);border-radius:18px;padding:24px;text-align:center}dialog::backdrop{background:#1136498a}
+dialog h2{margin:0 0 12px}dialog p{text-align:left;line-height:1.65}#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px}#choices button{padding:10px 1px}
+#choices .current{outline:2px solid var(--red)}#choices .complete{color:var(--green);background:#c8ead1}
+#chart{position:relative}#win{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#10435269;border-radius:16px}#win[hidden]{display:none}article{text-align:center;border-radius:15px;background:var(--cream);padding:22px;width:82%;box-shadow:0 8px 32px #1846525c}article h2{margin:0 0 6px}article button{margin:6px}article em{font-size:30px;font-style:normal;color:#dda028;letter-spacing:4px}
+@media(max-width:375px){main{padding:7px}header button{font-size:12px;padding:6px}section{font-size:12px}section strong{font-size:14px}footer button{font-size:13px}}
+@media(min-width:650px) and (max-height:540px){main{display:grid;width:100%;grid-template-columns:1.3fr 1fr;gap:8px;padding:6px}#chart{grid-area:1/1/5/2}#map{max-height:92svh}header{flex-wrap:wrap}header button{padding:4px}section{font-size:12px}section strong{font-size:14px}}
+</style>
+<main>
+<header><div><small>GULLWAKE  ✉</small><h1 id="title"></h1></div><button id="levels"></button><button id="lang"></button><button id="sound"></button><button id="help">?</button></header>
+<section><strong id="tide"></strong><span id="letters"></span><b id="turns"></b></section>
+<div id="chart">
+<svg id="map" viewBox="0 0 500 482" aria-label="Island map" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="sea" x2=".4" y2="1"><stop stop-color="#a0e4d2"/><stop offset=".55" stop-color="#5cbfc0"/><stop offset="1" stop-color="#298caa"/></linearGradient>
+<pattern id="wave" width="83" height="59" patternUnits="userSpaceOnUse"><path d="M4 17q6 6 12 0q6 6 12 0M45 40q4 4 8 0t8 0" fill="none" stroke="#ecffff" stroke-linecap="round" stroke-width="2" opacity=".38"/></pattern>
+<g id="pines"><path d="M0 0V-22" stroke="#654434" stroke-width="4"/><path d="M-10-6L0-31 10-6" fill="#135547"/><path d="M-8-15L0-34 8-15" fill="#338764"/></g>
+<g id="mail"><rect x="-19" y="-13" width="38" height="26" rx="4" stroke="#a63e21" fill="#fffdf0" stroke-width="3"/><path d="M-18-10L0 3 18-10" stroke="#d35633" fill="#ffd0a1" stroke-width="3"/><circle r="4" fill="#ba412a"/></g>
+<g id="beacon"><path d="M-14 0L-8-43H8L14 0Z" fill="#fffbea"/><path d="M-11-26H11L10-36H-10ZM-12-15H12L13-6H-13Z" fill="#cc4835"/><path d="M-9-43V-58H9V-43Z" stroke="#215364" fill="#ffdc67" stroke-width="3"/><path d="M-14-57L0-68 14-57Z" fill="#be462b"/><path d="M-14-43H14" stroke="#214454" stroke-width="4"/></g>
+<g id="ship"><ellipse rx="29" ry="6" cy="10" fill="#fff" opacity=".75"/><path d="M-27-4H27L15 10H-17Z" fill="#c84321" stroke="#603322" stroke-width="2"/><path d="M-16-5V-20H11V-5Z" fill="#fff5cf" stroke="#334f58" stroke-width="2"/><path d="M-20-22H15" stroke="#a43623" stroke-width="5"/><path d="M-10-16H-4V-9H-10ZM1-16H7V-9H1Z" fill="#1c6172"/><path d="M-3-24V-39" stroke="#253940" stroke-width="2"/><path d="M-2-39L17-33 -2-29Z" fill="#ffce45"/></g>
+</defs><rect width="500" height="482" fill="url(#sea)"/><rect width="500" height="482" fill="url(#wave)"/>
+<g id="routes"></g><g id="islands"></g><g id="vessel" pointer-events="none"><use href="#ship"/></g>
+</svg><div id="win" hidden><article></article></div></div>
+<div id="readout" aria-live="polite"></div>
+<footer><button id="undo"></button><button id="retry"></button><button id="hint"></button><button id="wait"></button></footer>
+</main>
+<dialog id="panel"></dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), key="tidepost.v1";
+let mem={};try{mem=JSON.parse(localStorage.getItem(key))||{}}catch{}
+let level=Number.isInteger(mem.level)&&mem.level>=0&&mem.level<12?mem.level:0,path=[],won=false,english=typeof mem.en==="boolean"?mem.en:!navigator.language.startsWith("zh"),sfx=mem.sound!==false,stars=Array.from({length:12},(_,i)=>[1,2,3].includes(mem.stars?.[i])?mem.stars[i]:0);
+const t=(a,b)=>english?b:a;
+const pos=[[65,83],[241,70],[425,86],[88,232],[254,229],[432,234],[66,389],[238,403],[419,390]];
+// Each link has two island numbers. + means high tide, - low, * always open.
+const charts=[
+['03* 34* 45* 58* 36* 67* 78*','45'],
+['01* 14* 03* 34* 47* 78* 45* 58*','135'],
+['01- 12* 25+ 58* 03* 34+ 14* 45-','24'],
+['01* 12+ 25- 58* 03- 36+ 67* 78- 34* 47+','246'],
+['01+ 14- 45+ 58- 03* 34- 36+ 67- 47* 78* 12- 25+','265'],
+['03- 36- 67+ 78- 47+ 34+ 14- 01+ 12* 25- 45* 58+','1625'],
+['01+ 12- 25- 58- 03+ 34+ 36* 47- 78+ 14* 45+','2467'],
+['03+ 01- 36- 67- 78+ 47+ 34- 14+ 12+ 25+ 58-','13456'],
+['01- 14+ 12- 25+ 45- 58+ 03+ 36- 67+ 47- 78-','12367'],
+['03- 01+ 14+ 12- 25- 45+ 34+ 47- 36+ 67- 78+ 58-','124567'],
+['01- 03- 36- 34+ 14- 12+ 25+ 58- 47+ 78- 67+','234567'],
+['01+ 12+ 25- 58+ 03- 36+ 67+ 78- 14- 34- 45+ 47-','1234567']
+].map(([links,m])=>({edges:links.split(' ').map(s=>[+s[0],+s[1],'+-*'.indexOf(s[2])]),mail:[...m].map(Number)}));
+const chart=()=>charts[level],at=()=>path.at(-1)??0;
+function moves(i,n){return chart().edges.filter(([a,b,p])=>(a===i||b===i)&&(p===2||p===n%2)).map(([a,b])=>a+b-i).concat(i)}
+function rest(seq){return chart().mail.filter(i=>!seq.includes(i))}
+function solve(seq=path){
+ const q=[[seq.at(-1)??0,rest(seq).reduce((a,i)=>a|(1<<i),0),[]]],seen=new Set;
+ for(let k=0;k<q.length;k++){
+  let [i,m,a]=q[k],n=seq.length+a.length,id=m*32+i*2+n%2;
+  if(seen.has(id))continue;seen.add(id);
+  if(i===8&&!m)return a;
+  for(const j of moves(i,n))q.push([j,m&~(1<<j),[...a,j]]);
+ }
+}
+const par=()=>charts[level].par??=solve([]).length;
+const limit=()=>par()+(level<3?4:level<8?3:2);
+function save(){try{localStorage.setItem(key,JSON.stringify({level,stars,path,en:english,sound:sfx}))}catch{}}
+let context;
+function tone(ok=true){if(!sfx)return;try{context??=new AudioContext();context.resume();(ok?(won?[440,554,659,880]:[523,659]):[247]).forEach((hz,i)=>{let a=context.createOscillator(),g=context.createGain(),n=context.currentTime+.095*i;a.frequency.value=hz;g.gain.setValueAtTime(.065,n);g.gain.exponentialRampToValueAtTime(.001,n+.23);a.connect(g).connect(context.destination);a.start(n);a.stop(n+.24)})}catch{}}
+const phase=p=>p?t('▼ 落潮','▼ Low tide'):t('▲ 涨潮','▲ High tide');
+function draw(msg='',hint=-1){
+ let here=at(),left=rest(path),n=path.length,open=moves(here,n),rem=limit()-n;
+ won=here===8&&!left.length;
+ let score=n<=par()?3:n===par()+1?2:1;
+ if(won)stars[level]=Math.max(stars[level],score);
+ document.documentElement.lang=english?'en':'zh-CN';
+ $('#title').textContent=t('鸥湾邮航','Dispatch');
+ $('#levels').textContent=t('航线 ','Route ')+(level+1)+'/12';
+ $('#lang').textContent=t('EN','中文');
+ $('#sound').textContent=sfx?t('有声','On'):t('静音','Off');
+ $('#help').title=t('怎么玩','How to play');
+ $('#tide').textContent=phase(n%2);$('#tide').style.color=n%2?'#ac5324':'#195595';
+ $('#letters').textContent='✉ '+(chart().mail.length-left.length)+' / '+chart().mail.length;
+ $('#turns').textContent=t('剩 ','')+rem+t(' 步',' moves');
+ $('#undo').disabled=!n;$('#undo').textContent=t('↶ 撤回','↶ Undo');$('#hint').textContent=t('提示','Hint');
+ $('#wait').disabled=won||!rem;$('#wait').textContent=t('等潮','Wait');
+ $('#wait').classList.toggle('suggested',hint===here);$('#retry').textContent=t('重新开始','Reset');
+ $('#routes').innerHTML=chart().edges.map(([a,b,p])=>{
+ let [x,y]=pos[a],[X,Y]=pos[b],active=p===2||p===n%2,near=active&&(a===here||b===here),cx=(x+X)/2,cy=(y+Y)/2;
+ return '<path d="M'+x+' '+y+'L'+X+' '+Y+'" stroke="'+(near?'#fff9bd':active?'#166478':'#508f9c')+'" stroke-width="'+(near?6:4)+'" stroke-linecap="round" stroke-dasharray="'+(active?'8 9':'2 10')+'"/>'+(p!==2?'<g transform="translate('+cx+' '+cy+')"><circle r="16" fill="'+(p?'#b75122':'#195595')+'" stroke="'+(active?'#fffbd1':'#77bdc2')+'" stroke-width="3"/><path d="M-8 6L0-8 8 6Z" transform="rotate('+(p?180:0)+')" fill="white"/></g>':'')
+ }).join('');
+ let ids=new Set(chart().edges.flatMap(([a,b])=>[a,b]));
+ $('#islands').innerHTML=pos.map(([x,y],i)=>{
+ if(!ids.has(i))return '<path d="M'+(x-20)+' '+y+'q10-10 20 0 10-10 20 0m-15 9q8-7 15 0 7-7 15 0" stroke="#1d6878" stroke-width="3" fill="none"/>';
+ let delivered=!left.includes(i)&&chart().mail.includes(i);
+ return '<g data-i="'+i+'" role="button" tabindex="0" aria-label="'+t('岛屿 ','Island ')+(i+1)+'" class="isle '+(i!==here&&open.includes(i)?'reach ':'')+(hint===i&&i!==here?'suggested':'')+'" transform="translate('+x+' '+y+')">'+
+ '<ellipse cy="7" rx="51" ry="32" fill="#bdf6df" opacity=".46"/><ellipse cy="5" rx="44" ry="26" fill="#ae7350"/><ellipse rx="44" ry="26" fill="#ffdda0"/><ellipse cy="-6" rx="39" ry="20" fill="#89b95b"/><use href="#pines" x="-24" y="-8"/><use href="#pines" transform="translate(25 -3) scale(.72)"/>'+
+ (i===8?'<use href="#beacon"/>':'<path d="M-14-2V-25H13V-2Z" fill="#fff0cf"/><path d="M-20-23L0-40 19-23Z" fill="'+(i%2?'#b34427':'#236a76')+'"/><path d="M-4-2V-15H4V-2Z" fill="#76442e"/>')+
+ (left.includes(i)?'<use href="#mail" y="-44"/>':delivered?'<circle cy="-42" r="14" fill="#147559"/><path d="M-7-42l5 6 10-12" stroke="white" stroke-width="4" fill="none"/>':'')+
+ '<circle class="halo" r="52"/><text y="49" font-size="17" fill="#103b4b" stroke="#caf6dd" stroke-width="4" paint-order="stroke" text-anchor="middle">'+(i===8?t('灯塔','Finish'):i===0?t('邮局','Post'):(i+1))+'</text></g>';
+ }).join('');
+ const boat=$('#vessel');boat.style.transition=matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'transform .3s ease-out';boat.style.transform='translate('+pos[here][0]+'px,'+(pos[here][1]+11)+'px)';
+ $('#readout').textContent=msg||(!rem&&!won?t('步数用完了，撤回或重新开始。','Out of moves. Undo or reset.'):won?t('投递完成！','All mail delivered!'):!left.length?t('全部送达，请前往灯塔。','Mail delivered. Sail to the lighthouse.'):level<2?t('点白圈邻岛送信，收齐所有信封后抵达灯塔。','Tap a white-ringed neighbor. Visit each envelope, then finish at the lighthouse.'):t('顺白色航线送信再到灯塔。▲ 涨潮通行，▼ 落潮通行。每步换潮。','Deliver all letters, then reach the lighthouse. ▲ high only, ▼ low only. Tides flip each turn.'));
+ $('#win').hidden=!won;
+ if(won){
+ $('#win article').innerHTML='<em>'+'★'.repeat(score)+'☆'.repeat(3-score)+'</em><h2>'+t('邮船抵达！','Mail run complete!')+'</h2><p>'+n+t(' 步 · 最短 ',' moves · Best possible ')+par()+t(' 步','')+'</p><button id="again">'+t('再来一次','Replay')+'</button><button id="next">'+(level<11?t('下一关 →','Next →'):t('航线总览','All routes'))+'</button>';
+ $('#again').onclick=()=>start(level);$('#next').onclick=()=>level===11?choose():start(level+1);
+ }else $('#win article').replaceChildren();
+ save();
+}
+function start(i){level=i;path=[];draw();tone()}
+function move(i){
+ if(won||path.length>=limit())return;
+ if(!moves(at(),path.length).includes(i)){tone(false);draw(t('此刻不能直达。选白圈邻岛，或等潮。','No direct passage. Choose a ringed island or wait.'));return}
+ path.push(i);draw();tone();
+}
+$('#map').onclick=e=>{let g=e.target.closest('.isle');if(g)move(+g.dataset.i)};
+$('#map').onkeydown=e=>{if(['Enter',' '].includes(e.key)&&e.target.matches('.isle')){e.preventDefault();let i=e.target.dataset.i;move(+i);$('[data-i="'+i+'"]').focus()}};
+$('#undo').onclick=()=>{path.pop();draw();tone(false)};
+$('#wait').onclick=()=>move(at());
+$('#hint').onclick=()=>{
+ if(won)return;
+ let a=solve();if(path.length+a.length>limit()){draw(t('当前路线步数不够。请撤回一步再看提示。','Too few moves left. Undo a turn, then ask for a hint.'));$('#undo').focus();return}
+ draw(a[0]===at()?t('原地等潮，下一步就能换航线。','Wait here for the tide to turn.'):t('点击黄圈里的岛。','Choose the island with a gold ring.'),a[0])
+};
+$('#retry').onclick=()=>start(level);
+$('#lang').onclick=()=>{english=!english;draw()};
+$('#sound').onclick=()=>{sfx=!sfx;draw();tone()};
+function popup(html){
+ const panel=$('#panel');panel.innerHTML=html+'<button id="resume">'+t('返回','Close')+'</button>';$('#resume').onclick=()=>panel.close();panel.showModal();
+}
+function choose(){
+ popup('<h2>'+t('航线图','Routes')+' · ★ '+stars.reduce((a,b)=>a+b,0)+'/36</h2><div id="choices">'+stars.map((v,i)=>'<button class="'+(v?'complete ':'')+(i===level?'current':'')+'" '+(i&&!stars[i-1]?'disabled':'')+'>'+(i+1)+'<br>'+(v?'★'.repeat(v):i&&!stars[i-1]?'–':'▶')+'</button>').join('')+'</div>');
+ document.querySelectorAll('#choices button').forEach((b,i)=>b.onclick=()=>{$('#panel').close();start(i)})
+}
+$('#levels').onclick=choose;
+$('#help').onclick=()=>popup('<h2>'+t('邮船手册','Captain’s notes')+'</h2><p>'+t('点白圈邻岛移动。到有信封的岛就自动投递。送完所有信后，把船开到右下方的灯塔。','Tap a white-ringed island to sail there and deliver any mail. Visit all envelopes, then dock at the bottom-right lighthouse.')+'</p><p>'+t('第 3 关开始，▲ 航线只在涨潮时开放，▼ 航线只在落潮时开放。没有三角标的航线随时通行。每移动或等潮一次消耗一步，潮汐翻转。','From route 3, ▲ paths open at high tide, ▼ at low tide. Unmarked paths are always open. Sailing or waiting costs one turn and flips the tide.')+'</p><p>'+t('最短路线得三星，多一步得两星。当前最短步数为 ','Take the shortest route for three stars. One extra move earns two. Shortest route is ')+par()+t(' 步。',' moves.')+'</p>');
+if(Array.isArray(mem.path)&&mem.path.length<=limit())for(let i of mem.path){if(!moves(at(),path.length).includes(i)||at()===8&&!rest(path).length)break;path.push(i)}
+draw();
+</script></html>
