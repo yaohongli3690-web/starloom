@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Starloom · Free Constellation Puzzle Game | 星灯拼图</title>
-<meta name="description" content="Rotate glowing tiles to complete 12 constellations. Play Starloom free in your browser, with a daily challenge, hints and local save.">
+<meta name="description" content="Rotate glowing tiles to complete 30 constellations. Play Starloom free in your browser, with a daily challenge, hints and local save.">
 <link rel="canonical" href="https://yaohongli3690-web.github.io/starloom/">
 <meta property="og:title" content="Starloom — Can you light every star?">
 <meta property="og:image" content="https://yaohongli3690-web.github.io/starloom/cover.png">
@@ -25,13 +25,14 @@ dialog{background:#101932;color:white;border-radius:22px;border:1px solid #889ed
 #board button:focus-visible{outline:3px solid white}
 #board .blocked{outline:2px dashed #ff907b;outline-offset:-3px}
 #board .preview{background:var(--c);color:#122131}
+#list h3{grid-column:1/-1;margin:8px 0;color:#7ce9e5;font-size:15px}#trophy{padding:10px;background:#1a2543;border-radius:12px;margin-top:10px}#trophy summary{color:#ffdc9b;cursor:pointer}#trophy div{margin:6px;text-align:left;font-size:14px}#trophy .pending{color:#a2b7e4}dialog{max-height:86svh;overflow:auto}dialog strong{display:block}#close{position:sticky;bottom:0;box-shadow:0 3px 14px #101932}section button{min-width:0}
 </style>
 <main><header><span><b>✦</b> STARLOOM</span><button id="sound"></button><button id="lang">EN</button></header>
 <h1>Starloom</h1><nav><button id="levels"></button><button id="daily"></button></nav><small></small><article><div id="board"></div></article>
 <p role="status"></p><section></section>
 <footer><button id="undo"></button><button id="rotate"></button><button id="help"></button><button id="reset"></button></footer>
-<button id="next" hidden></button><div id="storage"></div><a href="./arcade/" id="arcade" style="display:inline-block;color:#aec5ed;margin-top:10px;font-size:13px">更多游戏 · Arcade ↗</a></main>
-<dialog><strong></strong><div id="list"></div><button id="close"></button></dialog>
+<button id="next" hidden></button><div id="storage"></div><a href="../arcade/" id="arcade" style="display:inline-block;color:#aec5ed;margin-top:10px;font-size:13px">更多游戏 · Arcade ↗</a></main>
+<dialog><strong></strong><details id="trophy"></details><div id="list"></div><button id="close"></button></dialog>
 <script>
 const $=s=>document.querySelector(s),levels=[
 ['AA./BBC/..C','001','火花','Spark'],
@@ -45,7 +46,25 @@ const $=s=>document.querySelector(s),levels=[
 ['AA..BB/.AA.BC/.ADBBC/EDDDCC/EE.FFC/.EEFF.','132123','飞燕','Swift'],
 ['..AAA./.BBAC./DBBACF/DDDCCF/.DEE.F/..EEFF','213312','灯笼','Lantern'],
 ['.AA.B./.AABB./CADDBB/CCDDEF/.CDEEF/.CEEFF','331231','星港','Harbor'],
-['.AABBB/AAABCB/DDCCC./.DDECF/.DEEFF/..EEFF','132132','星冠','Crown']],
+['.AABBB/AAABCB/DDCCC./.DDECF/.DEEFF/..EEFF','132132','星冠','Crown'],
+['..AAAA/.B.ACC/.B.DDC/.BBDDC/BBEFDC/EEEFFF','212323','月舟','Canoe'],
+['..AAAB/.CCAAB/.CDDAB/CCDDDB/EEEEFF/..EEFF','221233','玉兔','Hare'],
+['AABCDD/AABCDD/AEBCCD/EEBCFF/EE..FF/.E..FF','232311','凤羽','Plume'],
+['AA..B./CAA.BB/CADBBB/CCDDEE/FCDDEE/FFFFEE','121113','羽扇','Fan'],
+['AAAA../ABBCCD/ABBCDD/EFFCDD/EEFCCD/EEFFF.','312232','回廊','Arcade'],
+['A.BBCCC/AAABBCC/ADDBBEC/FFDDDE./FFD..E./.F...EE/.......','332112','星穹','Dome'],
+['......A/..B.AAA/..BBAAA/..BBBCC/.DBEECC/DDDDEEC/DD.FFFF','113213','海螺','Shell'],
+['..AAAA./..BBBB./CCCBB.D/CCCCBDD/EEFF.DD/EEFF..D/EFF....','231211','珊瑚','Reef'],
+['ABBBBCC/ADDDBCC/AEDDBCC/AEEEEC./.EFE.../.FFF.../..FFF..','221312','银河','River'],
+['..AAAA./BBAAA../BBBB.../CCCC.../CCDD.EE/FFDDDEE/FFFDEEE','122212','天琴','Lyre'],
+['..AAAA./BBA..AC/.B..CCC/BBDEECC/BBDEEC./DDDFEE./DFFFFE.','312133','飞马','Pegasus'],
+['.AAAABB/..AAABB/..CCCBB/DDCCCEB/.DDCEEE/DDFFFEE/..FFF..','131212','龙鳞','Scale'],
+['AAABB../AABBB../CCBBDD./CCDDDD./CCDEEF./CEEEEFF/..EFFFF','231113','天鹅','Swan'],
+['A...BBB/AA.BBBB/AAACCC./DAECCC./DDEC.F./DDEEFFF/DEEEFFF','132313','仙鹤','Crane'],
+['..ABBBC/AAABBBC/AAA.BCC/DDDEECF/DDDEEFF/.DDEEFF/...EEFF','332213','漩涡','Vortex'],
+['.AAAABB/.AAABBB/CCADDDB/CCEDDDB/CEEDFF./CEFFFF./EEEFF..','133111','彗尾','Comet'],
+['AAA..../AAABBB./AAABBBC/DDEEBBC/DDEEBCC/DDEEFCC/DEEFFFF','213233','光环','Halo'],
+['ABBBCCC/ABBBBCC/ADDBCCC/ADDEEEC/DDDEEEE/.DDFFFF/...FFFF','111322','星门','Gate']],
 colors=['#64dfdc','#ffc678','#c0a1ff','#fa98b4','#9cde83','#8bbcff'],marks='✦✹◆✶✚●'
 const storeKey='starloom.v2',today=()=>Math.floor(Date.now()/86400000)
 let data={done:{},games:{}},canSave=true
@@ -66,11 +85,48 @@ function chime(notes){
   })
  }catch{}
 }
+// Keep the legacy daily board until UTC rollover, even if a stage is open.
+const chapters=()=>[t('初明','Dawn'),t('星河','Milky Way'),t('深空','Deep Space')]
+if(data.dailyVersion!==3){
+ data.legacyDay=data.games['daily-'+today()]?today():null
+ data.dailyVersion=3
+}
+let helped=false
+const dailyLevel=d=>d===data.legacyDay?3+d%9:3+(d*11)%27
+if(day)l=dailyLevel(day)
+function badges(){
+ const done=i=>data.done['stage-'+i]===true
+ return [
+  {name:t('初光 · 点亮一关','First light · Clear a stage'),earned:levels.some((_,i)=>done(i))},
+  ...chapters().map((c,k)=>({name:c+t(' · 全章点亮',' · Complete chapter'),earned:Array.from({length:10},(_,i)=>done(k*10+i)).every(Boolean)})),
+  {name:t('独行 · 无提示通关','Solo · Clear without hints'),earned:data.solo===true},
+  {name:t('夜巡 · 完成每日挑战','Night watch · Clear a daily'),earned:data.dailyWin===true},
+  {name:t('北辰 · 每日挑战不用提示','Polaris · Hint-free daily'),earned:data.dailySolo===true},
+  {name:t('连星 · 连续三天完成挑战','Trio · Three daily wins in a row'),earned:data.trio===true}
+ ]
+}
+function registerWin(){
+ data.done[slot()]=true
+ if(!helped)data.solo=true
+ if(day){
+  data.dailyWin=true
+  if(!helped)data.dailySolo=true
+  if(day===today()&&data.lastWin!==day){
+   data.streak=data.lastWin===day-1?(Number(data.streak)||0)+1:1
+   data.lastWin=day
+   if(data.streak>=3)data.trio=true
+  }
+ }
+}
+function dailyCaption(){
+ const streak=data.lastWin>=today()-1?data.streak:0
+ return t('每日 ','Daily ')+new Date(day*86400000).toISOString().slice(5,10)+' UTC'+(streak?t(' · 连胜 '+streak,' · Streak '+streak):t(' · 试试不用提示',' · Try no hints'))
+}
 function slot(){return day?'daily-'+day:'stage-'+l}
 function save(){
  Object.assign(data,{l,en,sound,day})
- data.games[slot()]={placed,pieces,historyList,selected}
- if(selected==null)data.done[slot()]=true
+ data.games[slot()]={placed,pieces,historyList,selected,helped}
+ if(selected==null)registerWin()
  for(const k in data.games)if(k.startsWith('daily-')&&k!=='daily-'+today()&&k!==slot()){delete data.games[k];delete data.done[k]}
  try{localStorage.setItem(storeKey,JSON.stringify(data))}catch{canSave=false}
  $('#storage').textContent=canSave?'':t('本次进度仅在页面打开期间保留','Storage unavailable. Keep this tab open to play.')
@@ -96,12 +152,14 @@ function validGame(g){
 }
 function start(resume=false){
  const [map,angles]=levels[l];let rows=map.split('/');n=rows.length;targets=[];pieces=[]
- if(day)for(let k=0;k<1+Math.floor(day/9)%3;k++)rows=rows.map((_,i)=>rows.map(r=>r[i]).reverse().join(''))
+ if(day&&day!==data.legacyDay&&Math.floor(day/108)%2)rows=rows.map(r=>[...r].reverse().join(''))
+ if(day)for(let k=0;k<(day===data.legacyDay?1+Math.floor(day/9)%3:Math.floor(day/27)%4);k++)rows=rows.map((_,i)=>rows.map(r=>r[i]).reverse().join(''))
  rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!='.'){targets.push(key(x,y));(pieces[ch.charCodeAt()-65]??=[]).push([x,y])}}))
  pieces=pieces.map((s,i)=>rotate(normalize(s),+angles[i]));selected=0;placed={};historyList=[]
+ helped=false
  let old=data.games[slot()]
  if(resume&&validGame(old)&&(!data.done[slot()]||old.selected!=null||resume==='boot')){
-  placed=old.placed;pieces=old.pieces;historyList=old.historyList;selected=old.selected
+  helped=old.helped!==false;placed=old.placed;pieces=old.pieces;historyList=old.historyList;selected=old.selected
  }
  clear();draw()
 }
@@ -140,7 +198,7 @@ function place(pos){
 }
 function draw(){
  cancelSlide();save()
- $('#levels').textContent=t('选关','Levels')+'  '+Object.keys(data.done).filter(k=>k.startsWith('stage-')).length+'/12'
+ $('#levels').textContent=t('选关','Levels')+'  '+Object.keys(data.done).filter(k=>k.startsWith('stage-')).length+'/30'
  $('#daily').textContent=t('每日挑战','Daily')+(data.done['daily-'+today()]?' ✓':' ✧')
  $('#sound').textContent=sound?t('音效 开','Sound on'):t('音效 关','Sound off')
  $('#sound').setAttribute('aria-pressed',sound)
@@ -148,7 +206,7 @@ function draw(){
  document.documentElement.lang=en?'en':'zh-CN'
  $('#lang').textContent=t('EN','中文')
  $('h1').textContent=t('星灯拼图','Starloom')
- $('small').textContent=(day?t('每日 ','Daily ')+new Date(day*86400000).toISOString().slice(5,10)+' UTC':t('第 '+(l+1)+' 关','LEVEL '+(l+1)))+'　·　'+levels[l][en?3:2]+'　·　'+Object.keys(placed).length+' / '+targets.length
+ $('small').textContent=(day?dailyCaption():chapters()[Math.floor(l/10)]+' · '+t('第 '+(l+1)+' 关','LEVEL '+(l+1)))+'　·　'+levels[l][en?3:2]+'　·　'+Object.keys(placed).length+' / '+targets.length
  area.classList.toggle("won",win);area.replaceChildren();area.style.gridTemplateColumns=area.style.gridTemplateRows='repeat('+n+',1fr)'
  for(const pos of targets){
   let [x,y]=pos.split(',').map(Number),b=document.createElement('button'),id=placed[pos]
@@ -216,24 +274,36 @@ document.addEventListener('keydown',e=>{
 $('#rotate').onclick=()=>{clear();pieces[selected]=rotate(pieces[selected]);draw()}
 $('#lang').onclick=()=>{en=!en;draw()}
 $('#undo').onclick=()=>{clear();selected=historyList.pop();for(const p in placed)if(placed[p]===selected)delete placed[p];draw()}
-$('#help').onclick=()=>{clear();let move=solve([selected,...remaining().filter(i=>i!==selected)],placed);if(move){pieces[selected]=move.s;hint=move.c;msg=2}else msg=3;draw()}
+$('#help').onclick=()=>{clear();helped=true;let move=solve([selected,...remaining().filter(i=>i!==selected)],placed);if(move){pieces[selected]=move.s;hint=move.c;msg=2}else msg=3;draw()}
 $('#reset').onclick=()=>start()
 $('#next').onclick=()=>{if(day)return $('#levels').click();l=(l+1)%levels.length;start(true)}
 $('#sound').onclick=()=>{sound=!sound;chime([523,659]);draw()}
 $('#levels').onclick=()=>{
  $('strong').textContent=t('星图 · 选择关卡','Constellations')
  $('#close').textContent=t('关闭','Close')
+ const awards=badges(),summary=document.createElement('summary')
+ summary.textContent=t('勋章收藏 ','Badges ')+awards.filter(b=>b.earned).length+'/'+awards.length
+ $('#trophy').replaceChildren(summary)
+ for(const a of awards){
+  const line=document.createElement('div')
+  line.className=a.earned?'earned':'pending';line.textContent=(a.earned?'✦ ':'◇ ')+a.name;$('#trophy').append(line)
+ }
  $('#list').replaceChildren()
  levels.forEach((level,i)=>{
+  if(i%10===0){
+   const heading=document.createElement('h3')
+   heading.textContent='0'+(i/10+1)+' · '+chapters()[i/10]
+   $('#list').append(heading)
+  }
   const b=document.createElement('button'),done=data.done['stage-'+i]
   b.dataset.level=i+1;b.classList.toggle('done',!!done);b.classList.toggle('current',i===l&&!day)
   b.append((done?'✓ ':'')+(i+1),document.createElement('br'),level[en?3:2])
   b.onclick=()=>{$('dialog').close();day=null;l=i;start(true)}
   $('#list').append(b)
  })
- $('dialog').showModal()
+ $('dialog').showModal();$('dialog').scrollTop=0
 }
 $('#close').onclick=()=>$('dialog').close()
-$('#daily').onclick=()=>{day=today();l=3+day%9;start(true)}
+$('#daily').onclick=()=>{day=today();l=dailyLevel(day);start(true)}
 start('boot')
 </script></html>
