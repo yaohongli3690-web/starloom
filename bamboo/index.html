@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#072934">
+<title>竹林回响 · Bamboo Echo — Music memory game</title>
+<meta name="description" content="跟着小熊猫，记住四种乐器的闪光和声音，复奏十二首竹林短曲。Play twelve musical memory puzzles with a panda in a moonlit bamboo grove.">
+<style>
+*{box-sizing:border-box}
+body{--cream:#fff5d6;margin:0;background:#071f2a;color:var(--cream);font:600 16px/1.35 system-ui,sans-serif;min-height:100svh;display:grid;align-items:center;justify-items:center}
+button{font:inherit;cursor:pointer;color:inherit;border:0;background:none;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid white;outline-offset:4px}
+button:disabled{cursor:default}
+#world{background:linear-gradient(#092438,#0d4451 40%,#24716d 63%,#082c35 79%,#071f2a);position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+#world svg{width:100%;height:100%}
+.narrow{display:none}
+@media(max-aspect-ratio:4/5){.narrow{display:block}}
+main{width:min(92vw,710px);text-align:center;padding:18px 0}
+header,footer,.hgroup{display:flex;align-items:center;gap:9px;justify-content:space-between}
+header button,footer button,#close{border:1px solid #99d7be66;border-radius:30px;min-height:42px;min-width:45px;padding:7px 13px;font-size:14px;background:#082733dd;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:enabled:hover{filter:brightness(1.16)}
+header svg,footer svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#score{color:#fbd789;white-space:nowrap}
+h1{font:900 clamp(30px,6vw,48px)/1.1 Georgia,"Noto Serif CJK SC",serif;margin:12px 0 2px;text-shadow:0 4px 12px #063144;letter-spacing:.045em}
+#tune{color:#c5eddb;letter-spacing:.12em;font-size:14px}
+#stage{width:100%;height:clamp(155px,30svh,265px);display:block;overflow:visible}
+#bear{transform-origin:200px 241px;animation:breathe 3.5s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateY(4px) scaleY(.985)}}
+#eyes{transform-origin:200px 120px;animation:blink 5.6s infinite}
+@keyframes blink{0%,76%,81%,100%{transform:scaleY(1)}79%{transform:scaleY(.08)}}
+#paw{transform-origin:256px 184px;transition:transform .1s}
+#stage.hit #paw,body[data-phase=won] #paw{transform:rotate(-52deg)}
+#notes{transition:opacity .2s;opacity:0}
+#stage.hit #notes,body[data-phase=won] #notes{opacity:1}
+#fire circle{animation:glow 3.7s ease-in-out infinite alternate}
+@keyframes glow{from{transform:translate(4px,5px);opacity:.18}to{transform:translate(-6px,-16px);opacity:1}}
+#strip{display:flex;justify-content:center;gap:clamp(5px,1.5vw,11px);margin:-7px auto 10px;height:29px}
+#strip i{font:800 16px/26px system-ui;border-radius:50%;background:#103e43;border:2px solid #91d0bc;width:29px;color:#152d39;box-shadow:0 3px 5px #05182842}
+#strip i.pulse{background:var(--cream);box-shadow:0 0 15px #fffba4}
+#strip i.bad{color:#fff;border-color:#ffb59f;background:#ad3931}
+#msg{font-size:clamp(17px,3.8vw,23px);line-height:1.3;margin:0;text-shadow:0 1px 8px #041625}
+#tip{font-size:14px;line-height:1.45;margin:5px 0 12px;color:#d3f2dd;font-weight:500}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(7px,2vw,15px)}
+#pads button{background:radial-gradient(ellipse at 50% 22%,#ffffff88,transparent 75%),var(--c);color:#0b3441;border:2px solid #fff3ce94;box-shadow:0 6px var(--d),0 10px 12px #04212875,inset 0 -6px #1135380c;border-radius:clamp(17px,4vw,28px);position:relative;padding:7px 0 11px;transition:transform .1s}
+#pads svg{display:block;width:100%;height:clamp(57px,11svh,93px);margin:auto;overflow:visible}
+#pads span{display:inline-block;font-size:clamp(12px,2.9vw,16px);font-weight:800}
+#pads b{display:inline-flex;justify-content:center;align-items:center;background:#062e4033;border-radius:100%;font-size:12px;width:18px;height:18px;margin-right:4px}
+#pads button.lit,#pads button:enabled:active{transform:translateY(5px);box-shadow:0 2px var(--d),0 0 26px var(--c),inset 0 0 19px white;border-color:white;filter:brightness(1.18)}
+#pads button.lit svg{transform:translateY(-7%) scale(1.09)}
+footer{margin-top:24px;justify-content:center;gap:13px}
+#play{background:#ffe599;color:#153a3c;min-width:min(46vw,230px);box-shadow:0 4px #c18447;border:0;padding:13px 18px;font-size:18px;font-weight:850}
+#play:disabled{background:#214b50;color:#e7f8df;box-shadow:none}
+#replay:disabled{opacity:.48}
+dialog{width:min(94vw,460px);padding:23px;border:1px solid #8ec5a4;background:#103b44;color:var(--cream);border-radius:24px;box-shadow:0 15px 50px #00202b99}
+dialog::backdrop{background:#001822b8}
+dialog h2{margin:0}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+#grid button{border-radius:15px;padding:14px 0;background:#245961;border:2px solid transparent}
+#grid button[aria-current=true]{border-color:#ffe599}
+#grid button:disabled{opacity:.46}
+#grid small{display:block;color:#ffdf8f;letter-spacing:1px}
+#guide{font-size:14px;color:#c9e6d4}
+@media(max-width:500px){main{padding:12px 0}header button{font-size:13px;padding:6px 10px}#score{font-size:13px}#pads b{display:block;margin:0 auto 2px}#pads button{padding:4px 0 8px}#stage{height:clamp(150px,28svh,230px)}#tip{font-size:13px}#play{font-size:16px}footer{gap:9px}}
+@media(max-height:680px){#stage{height:139px}h1{font-size:29px;margin-top:5px}main{padding:7px 0}#tip{margin:3px 0 7px}footer{margin-top:17px}#pads svg{height:55px}}
+@media(orientation:landscape) and (max-height:520px){
+main{display:grid;grid-template-columns:31% 69%;width:min(96vw,850px);align-items:center}header{grid-column:1/3}#stage{grid-row:4/7;height:clamp(100px,43svh,185px)}h1,#tune{grid-column:1}h1{font-size:23px}#tune{font-size:12px}#msg{grid-column:2;grid-row:2}#tip{grid-column:2;grid-row:3;font-size:12px}#strip{grid-column:2;grid-row:4;margin:4px auto}#pads{grid-column:2;gap:6px}#pads svg{height:43px}#pads button{padding:1px 0 4px}#pads span{font-size:12px}footer{margin-top:12px}#play{padding:5px 10px;min-width:135px;font-size:15px}#replay,header button,#play{min-height:34px;padding:5px 10px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-phase="ready">
+<div id="world">
+<svg aria-hidden="true" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="cane"><stop stop-color="#073743"/><stop offset=".33" stop-color="#155257"/><stop offset="1" stop-color="#062632"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#f9f28d" stop-opacity=".56"/><stop offset="1" stop-color="#a2ffd0" stop-opacity="0"/></radialGradient>
+<path id="leaf" d="M0 0Q47 -31 113 -8Q60 13 0 0"/>
+<g id="sprig" fill="#0a3741"><path d="M0 0Q120 -121 243 -130" fill="none" stroke="#0a3741" stroke-width="5"/><use href="#leaf" transform="translate(43 -38) rotate(-70)"/><use href="#leaf" transform="translate(66 -53) rotate(21)"/><use href="#leaf" transform="translate(100 -80) rotate(-64)"/><use href="#leaf" transform="translate(133 -97) rotate(33)"/><use href="#leaf" transform="translate(180 -115) rotate(-46)"/><use href="#leaf" transform="translate(203 -123) rotate(14)"/></g>
+<g id="section"><path d="M0 0Q8 102 0 204L50 204Q41 105 50 0Z" fill="url(#cane)"/><path d="M-3 1Q18 -7 53 0L51 6H-1" fill="#236663"/></g>
+<g id="stem"><use href="#section"/><use href="#section" y="204"/><use href="#section" y="408"/><use href="#section" y="612"/><use href="#section" y="816"/><use href="#section" y="1020"/><use href="#sprig" x="32" y="412"/><use href="#sprig" transform="translate(22 621) scale(-.73 .73)"/></g>
+<g id="grove"><use href="#stem" transform="translate(305 -88) scale(.62 1) skewX(-4)" opacity=".45"/><use href="#stem" transform="translate(32 -160) rotate(-10)"/><use href="#stem" transform="translate(243 -265) rotate(6)"/><use href="#stem" transform="translate(-68 -20) scale(1.5 1.3) rotate(-6)"/><use href="#sprig" transform="translate(235 90) rotate(39) scale(.74)"/><use href="#sprig" transform="translate(90 754) scale(1.2)"/></g>
+</defs>
+<ellipse cx="600" cy="367" rx="464" ry="342" fill="url(#glow)"/>
+<path d="M0 353L168 241Q275 412 414 370L635 541L955 280L1200 381V678H0" fill="#174954" opacity=".65"/>
+<path d="M0 395L148 320L273 421L342 376L592 532L820 437L915 387L1023 446L1200 300V620H0" fill="#123c47"/>
+<path d="M0 537Q282 438 508 527T1200 458V900H0" fill="#0b303b"/>
+<use href="#grove"/><use href="#grove" transform="translate(1200 12) scale(-1 1)"/>
+<g class="narrow" opacity=".74"><use href="#stem" transform="translate(434 -163) rotate(4) scale(.57 1)"/><use href="#stem" transform="translate(766 -148) scale(-.57 1) rotate(5)"/></g>
+<g id="fire" fill="#fff995"></g>
+</svg>
+</div>
+<main>
+<header><button id="levels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span></span></button>
+<div id="score"></div><div class="hgroup"><button id="mute"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="soundIcon" d="M17 8q4 4 0 8M20 4q7 8 0 16"/></svg></button><button id="lang"></button></div></header>
+<h1>竹林回响</h1><div id="tune"></div>
+<svg id="stage" aria-hidden="true" viewBox="0 0 400 270">
+<defs>
+<linearGradient id="moon" x2="0" y2="1"><stop stop-color="#fff5bc"/><stop offset="1" stop-color="#ffc373"/></linearGradient>
+<linearGradient id="fur" x2=".2" y2="1"><stop stop-color="#fffff4"/><stop offset="1" stop-color="#efd8b4"/></linearGradient>
+<g id="eye"><ellipse rx="26" ry="35" transform="rotate(33)" fill="#152c39"/><ellipse rx="12" ry="15" fill="#031622"/><circle cx="-4" cy="-6" r="5" fill="#fff"/><circle cx="3" cy="3" r="2.5" fill="#fff"/></g>
+</defs>
+<circle cx="200" cy="124" r="146" fill="url(#glow)"/><circle cx="200" cy="125" r="112" fill="url(#moon)"/><circle cx="200" cy="125" r="118" stroke="#ffefae" fill="none"/>
+<path d="M23 143H151M240 164H379M67 157H143M279 150H358" stroke="#fff0b4" stroke-width="6" stroke-linecap="round"/>
+<ellipse cx="200" cy="236" rx="168" ry="15" fill="#051f2c" opacity=".65"/>
+<g id="bear" fill="#142a36">
+<ellipse cx="200" cy="184" rx="72" ry="58"/><ellipse cx="200" cy="197" rx="50" ry="42" fill="url(#fur)"/>
+<g id="paw"><path d="M258 208Q314 205 311 164Q293 130 270 161L244 185"/><circle cx="292" cy="160" r="20"/><circle fill="#ea987d" cx="292" cy="166" r="8"/><path d="M278 158l1 -2m9 -4l1 -2m10 4l1 -2" stroke="#f6af96" stroke-width="6" stroke-linecap="round"/></g>
+<path d="M148 151L168 220L193 190L232 194L256 159Z" fill="#e26a46"/>
+<circle cx="128" cy="60" r="33"/><circle cx="272" cy="60" r="33"/>
+<circle cx="128" cy="60" r="19" fill="#485362"/><circle cx="272" cy="60" r="19" fill="#485362"/>
+<path d="M99 124C99 71 146 37 200 37S301 71 301 124C301 201 99 201 99 124Z" fill="url(#fur)" stroke="#15313a" stroke-width="3"/>
+<g id="eyes"><use href="#eye" x="153" y="111"/><use href="#eye" transform="translate(247 111) scale(-1 1)"/></g>
+<ellipse cx="135" cy="143" rx="14" ry="7" fill="#ffa089"/><ellipse cx="265" cy="143" rx="14" ry="7" fill="#ffa089"/>
+<path d="M190 126Q200 121 210 126Q200 143 190 126"/><path id="mouth" d="M183 140Q190 151 200 140Q210 151 217 140" fill="none" stroke="#162a37" stroke-width="4" stroke-linecap="round"/>
+<path d="M151 50Q122 23 70 43Q106 63 151 50M151 50Q146 11 195 4Q183 36 151 50" fill="#6dab52"/>
+<path d="M128 167Q89 182 123 211L151 212Q172 199 152 184Z"/>
+<ellipse cx="142" cy="221" rx="32" ry="25"/><ellipse cx="258" cy="221" rx="32" ry="25"/>
+<circle cx="142" cy="225" r="11" fill="#ed9a7e"/><circle cx="258" cy="225" r="11" fill="#ed9a7e"/>
+</g>
+<g id="notes" fill="#fff395"><path d="M320 76v28a10 8 0 1 0 5 7V86l23-5v15a10 8 0 1 0 5 7V68Z"/><path d="M69 72l5 16 15 5-15 5-5 16-5-16-15-5 15-5Z"/></g>
+</svg>
+<div id="strip"></div><div aria-live="polite"><h2 id="msg"></h2><p id="tip"></p></div>
+<div id="pads"></div>
+<footer><button id="replay"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg><span></span></button><button id="play"></button></footer>
+</main>
+<dialog><div class="hgroup"><h2></h2><button id="close">✕</button></div><div id="grid"></div><p id="guide"></p></dialog>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), phase=()=>document.body.dataset.phase;
+const rounds=['132','241','1423','3221','13421','42231','142341','233124','4132321','2411342','13142432','412331241'];
+const tracks=['初见·Hello','露滴·Dew','溪流·Brook','归鸟·Homeward','风铃·Chimes','月影·Moonlight','听雨·Rainfall','萤火·Fireflies','回声·Echo','竹海·Forest','星河·Starlight','黎明·Dawn'];
+const instruments=[
+ ['鼓·Drum','#ff9679','#b64a40','<path d="M21 29v41a29 12 0 0 0 58 0V29" fill="#bd4434"/><path d="M24 34l11 41 14-31 16 32 11-42" fill="none" stroke="#ffcb65"/><ellipse cx="50" cy="29" rx="31" ry="14" fill="#ffe4ad"/><ellipse cx="50" cy="29" rx="22" ry="8" fill="#ecbd82" stroke="none"/><path d="M9 16l26 12M91 7L67 27" stroke-width="6"/>'],
+ ['木鱼·Wood','#ffda78','#be7927','<path d="M32 30Q70 15 83 48Q90 84 50 84Q11 83 16 54Q18 39 32 30" fill="#cb762f"/><path d="M20 50q22 16 48 9" fill="none" stroke-width="6"/><circle cx="67" cy="58" r="7" fill="#23323a"/><path d="M90 11L53 31" stroke-width="5"/><circle cx="43" cy="33" r="12" fill="#ffe9ae"/><path d="M31 67q5 6 16 7" stroke="#ed9f42" fill="none"/>'],
+ ['竹·Reed','#89eac5','#338f81','<g fill="#409b75"><path d="M18 21v55l18 6V21Z"/><path d="M40 34v45l18 4V34Z"/><path d="M62 45v32l18 4V45Z"/></g><g fill="#cafa92"><ellipse cx="27" cy="21" rx="9" ry="5"/><ellipse cx="49" cy="34" rx="9" ry="5"/><ellipse cx="71" cy="45" rx="9" ry="5"/></g><path fill="#ffe492" d="M15 55l68 4v10l-68-4Z"/>'],
+ ['铃·Bell','#b4b3ff','#6967ac','<circle cx="50" cy="19" r="10" fill="none" stroke-width="5"/><circle cx="50" cy="71" r="11" fill="#bd6f29"/><path d="M14 69Q24 58 26 41a24 22 0 0 1 48 0Q75 58 86 69Z" fill="#ffc860"/><path d="M38 35q-5 5-5 12" stroke="#ffefad" stroke-width="6"/><path d="M22 58h56" stroke-width="5"/>']
+];
+const key='bamboo-echo-v1';
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+let en=typeof saved.en==='boolean'?saved.en:!navigator.language.startsWith('zh'),mute=saved.mute===true;
+let stars=rounds.map((_,i)=>[1,2,3].includes(saved.stars?.[i])?saved.stars[i]:0);
+function unlocked(){return Math.min(rounds.length-1,stars.indexOf(0)<0?rounds.length-1:stars.indexOf(0))}
+let lv=Number.isInteger(saved.lv)&&saved.lv>=0&&saved.lv<=unlocked()?saved.lv:unlocked(),pos=0,tries=0,plays=0,rating=0;
+function save(){try{localStorage.setItem(key,JSON.stringify({stars,en,mute,lv}))}catch{}}
+const tr=(zh,eng)=>en?eng:zh, nameOf=pair=>pair.split('·')[Number(en)];
+const dialog=$('dialog');
+instruments.forEach(([name,c,d,art],i)=>{
+ const b=document.createElement('button');b.dataset.key=i+1;b.style.cssText='--c:'+c+';--d:'+d;
+ b.innerHTML='<svg aria-hidden="true" viewBox="0 0 100 95" stroke="#253340" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">'+art+'</svg><b>'+(i+1)+'</b><span></span>';
+ b.onclick=()=>hit(i+1);$('#pads').append(b);
+});
+const pads=[...$('#pads').children];
+for(let i=0;i<82;i++){
+ const x=(i*297.7)%1200,y=(i*i*31.3)%660+45;
+ $('#fire').insertAdjacentHTML('beforeend','<circle cx="'+x+'" cy="'+y+'" r="'+(1+i%4*.7)+'" style="animation-delay:-'+(i%19)*.31+'s"/>');
+}
+let ctx;
+function audio(){
+ try{
+  if(mute)return;
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+  if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+ }catch{}
+}
+function tone(f,l,g,type='sine',end=f){
+ if(mute||!ctx||ctx.state!=='running')return;
+ let t=ctx.currentTime,o=ctx.createOscillator(),a=ctx.createGain();
+ o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+l*.4);
+ a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(g,t+.009);a.gain.exponentialRampToValueAtTime(.0001,t+l);
+ o.connect(a);a.connect(ctx.destination);o.start();o.stop(t+l+.02);
+}
+function sound(n){
+ if(n===1){tone(270,.39,.48,'sine',131);tone(392,.1,.1,'triangle')}
+ if(n===2){tone(330,.31,.36,'triangle');tone(660,.13,.09)}
+ if(n===3){tone(440,.45,.29);tone(1320,.21,.05)}
+ if(n===4){tone(659,.63,.27);tone(1318,.4,.067)}
+}
+let queue=[],off,flash=[];
+function later(f,ms){queue.push(setTimeout(f,ms))}
+function stop(){
+ queue.forEach(clearTimeout);queue=[];
+ clearTimeout(off);flash.forEach(clearTimeout);
+ pads.forEach(b=>b.classList.remove('lit'));$('#stage').classList.remove('hit');
+}
+function light(n){
+ let b=pads[n-1];b.classList.add('lit');$('#stage').classList.add('hit');sound(n);
+ clearTimeout(flash[n-1]);flash[n-1]=setTimeout(()=>b.classList.remove('lit'),260);
+ clearTimeout(off);off=setTimeout(()=>$('#stage').classList.remove('hit'),235);
+}
+function draw(){
+ const p=phase(),last=lv===rounds.length-1,total=stars.reduce((a,b)=>a+b,0);
+ document.documentElement.lang=en?'en':'zh-CN';
+ $('#lang').textContent=tr('EN','中文');
+ $('h1').textContent=tr('竹林回响','Bamboo Echo');
+ $('#tune').textContent=String(lv+1).padStart(2,'0')+' / 12   ·   '+nameOf(tracks[lv]);
+ $('#score').textContent='★ '+total+' / 36';
+ $('#levels span').textContent=tr('选曲','Tunes');
+ $('#mute').setAttribute('aria-label',mute?tr('开启声音','Enable sound'):tr('关闭声音','Mute'));
+ $('#soundIcon').setAttribute('d',mute?'M17 9l6 6m0-6l-6 6':'M17 8q4 4 0 8M20 4q7 8 0 16');
+ $('#replay span').textContent=tr('重听','Replay');
+ $('#replay').disabled=p!=='turn'&&p!=='miss';
+ pads.forEach((b,i)=>{b.disabled=p!=='turn';b.querySelector('span').textContent=nameOf(instruments[i][0])});
+ const texts={
+ ready:[tr('听小熊猫演奏，再照着敲','Listen, then play it back'),tr('记住亮起的顺序，点击乐器或按数字 1–4','Remember the lights. Tap the instruments or use keys 1–4.'),tr('开始演奏','Start')],
+ listen:[tr('记住发光的乐器','Watch the lights'),tr('等小熊猫敲完再动手','Wait for the panda to finish.'),tr('示范中…','Listen…')],
+ turn:[tr('轮到你啦','Your turn'),tr('按顺序敲，不限时。重听后最高两星','Play in order. Replay caps stars at 2.'),pos+' / '+rounds[lv].length],
+ miss:[tr('第 '+(pos+1)+' 个音敲错了','Missed note '+(pos+1)),tr('这一拍是','That was')+' '+(rounds[lv][pos]||'')+' · '+nameOf(instruments[(Number(rounds[lv][pos])||1)-1][0]),tr('再试一次','Try again')],
+ won:[tr(last?'十二曲通关！':'合奏成功！',last?'All 12 tunes complete!':'In harmony!')+' '+ '★'.repeat(rating),tr('本曲最佳','Best')+'  '+stars[lv]+' / 3   ·   '+tr('选曲可重玩','Choose Tunes to retry'),last?tr('再来一轮','Play again'):tr('下一曲','Next tune')]
+ };
+ let [msg,tip,button]=texts[p];$('#msg').textContent=msg;$('#tip').textContent=tip;$('#play').textContent=button;
+ $('#play').disabled=p==='turn'||p==='listen';
+ $('#mouth').setAttribute('d',p==='miss'?'M186 149Q200 136 214 149':'M183 140Q190 151 200 140Q210 151 217 140');
+}
+function setPhase(p){document.body.dataset.phase=p;draw()}
+function blank(){$('#strip').innerHTML='<i></i>'.repeat(rounds[lv].length)}
+function select(i){
+ stop();lv=i;pos=plays=tries=rating=0;blank();save();setPhase('ready');
+}
+function listen(){
+ audio();stop();blank();pos=0;plays++;setPhase('listen');
+ let delay=Math.max(465,770-28*lv),seq=rounds[lv],dots=$('#strip').children;
+ [...seq].forEach((c,i)=>{
+  later(()=>{light(+c);dots[i].className='pulse';dots[i].textContent=c},320+i*delay);
+  later(()=>{dots[i].className='';dots[i].textContent=''},320+i*delay+Math.round(delay*.58));
+ });
+ later(()=>setPhase('turn'),320+delay*seq.length);
+}
+function hit(n){
+ if(phase()!=='turn'||dialog.open)return;
+ audio();light(n);
+ let d=$('#strip').children[pos];
+ if(String(n)!==rounds[lv][pos]){
+  tries++;d.className='bad';d.textContent='×';setPhase('miss');later(()=>tone(180,.33,.15,'triangle',90),170);return;
+ }
+ d.textContent=n;d.style.background=instruments[n-1][1];pos++;
+ if(pos===rounds[lv].length){
+  rating=tries?1:plays===1?3:2;
+  stars[lv]=Math.max(stars[lv],rating);
+  save();setPhase('won');[330,440,659].forEach((f,i)=>later(()=>tone(f,.56,.18),190+i*100));
+ }else draw();
+}
+function play(){
+ if(dialog.open||$('#play').disabled)return;
+ if(phase()==='won')select((lv+1)%rounds.length);
+ listen();
+}
+$('#play').onclick=play;$('#replay').onclick=listen;
+$('#lang').onclick=()=>{en=!en;save();draw()};
+$('#mute').onclick=()=>{mute=!mute;save();draw();if(!mute){audio();if(phase()==='ready')sound(4)}};
+$('#levels').onclick=()=>{
+ if(phase()==='listen'){stop();blank();setPhase('ready')}
+ $('dialog h2').textContent=tr('竹林曲谱','Songbook');
+ $('#guide').textContent=tr('依次解锁 12 首曲子。首听无误得三星，重听后无误得两星，失误后完成得一星。选曲重挑战可刷新最佳成绩。','Unlock 12 tunes in order. Earn 3 stars on a first listen, 2 after a replay, or 1 after a mistake. Select a tune to improve your best.');
+ $('#close').setAttribute('aria-label',tr('关闭','Close'));
+ $('#grid').replaceChildren();
+ tracks.forEach((name,i)=>{
+  const b=document.createElement('button');
+  b.disabled=i>unlocked();b.setAttribute('aria-current',String(i===lv));b.dataset.level=i+1;
+  b.innerHTML=(i+1)+' '+nameOf(name)+'<small>'+(b.disabled?tr('待解锁','Locked'):'★'.repeat(stars[i])+'☆'.repeat(3-stars[i]))+'</small>';
+  b.onclick=()=>{dialog.close();select(i)};$('#grid').append(b);
+ });
+ dialog.showModal();
+};
+$('#close').onclick=()=>dialog.close();
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||dialog.open)return;
+ if(/^[1-4]$/.test(e.key))hit(Number(e.key));
+ if(e.key===' '&&e.target===document.body){e.preventDefault();play()}
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&phase()==='listen'){stop();blank();plays--;setPhase('ready')}
+});
+blank();draw();
+</script>
+</body></html>
