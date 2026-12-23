@@ -91,7 +91,7 @@ if(data.dailyVersion!==3){
  data.legacyDay=data.games['daily-'+today()]?today():null
  data.dailyVersion=3
 }
-let helped=false
+let helped=false, misses=0
 const dailyLevel=d=>d===data.legacyDay?3+d%9:3+(d*11)%27
 if(day)l=dailyLevel(day)
 function badges(){
@@ -156,7 +156,7 @@ function start(resume=false){
  if(day)for(let k=0;k<(day===data.legacyDay?1+Math.floor(day/9)%3:Math.floor(day/27)%4);k++)rows=rows.map((_,i)=>rows.map(r=>r[i]).reverse().join(''))
  rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!='.'){targets.push(key(x,y));(pieces[ch.charCodeAt()-65]??=[]).push([x,y])}}))
  pieces=pieces.map((s,i)=>rotate(normalize(s),+angles[i]));selected=0;placed={};historyList=[]
- helped=false
+ helped=false;misses=0
  let old=data.games[slot()]
  if(resume&&validGame(old)&&(!data.done[slot()]||old.selected!=null||resume==='boot')){
   helped=old.helped!==false;placed=old.placed;pieces=old.pieces;historyList=old.historyList;selected=old.selected
@@ -189,15 +189,27 @@ function solve(ids,used){
  return search(ids)&&path.find(m=>m.id===selected)
 }
 function remaining(){return pieces.map((_,i)=>i).filter(i=>!historyList.includes(i))}
+// Only coach unfinished introductory stages. Never rotate or place for the player.
+function coach(){
+ if(day||l>2||data.done[slot()]||selected==null||hint.length)return
+ if(l===2){if(msg===1&&misses>=2)msg=7;return}
+ const move=solve(remaining(),placed)
+ if(!move){msg=3;return}
+ if(l===1){if(msg===1&&misses>=2)msg=7;else if(!msg&&!historyList.length)msg=8;return}
+ if(move.s.join(';')!==pieces[selected].join(';')){msg=5;return}
+ if(!historyList.length||misses>=2){
+  hint=move.c;helped=true;msg=4
+ }else if(!msg)msg=6
+}
 function place(pos){
  if(selected==null)return
  clear();let c=cells(pieces[selected],pos)
- if(!legal(c,placed))msg=1
- else{historyList.push(selected);c.forEach(p=>placed[p]=selected);selected=remaining()[0];chime(selected==null?[392,494,587,784,988]:[392+historyList.length*48])}
+ if(!legal(c,placed)){msg=1;misses++}
+ else{misses=0;historyList.push(selected);c.forEach(p=>placed[p]=selected);selected=remaining()[0];chime(selected==null?[392,494,587,784,988]:[392+historyList.length*48])}
  draw()
 }
 function draw(){
- cancelSlide();save()
+ cancelSlide();coach();save()
  $('#levels').textContent=t('选关','Levels')+'  '+Object.keys(data.done).filter(k=>k.startsWith('stage-')).length+'/30'
  $('#daily').textContent=t('每日挑战','Daily')+(data.done['daily-'+today()]?' ✓':' ✧')
  $('#sound').textContent=sound?t('音效 开','Sound on'):t('音效 关','Sound off')
@@ -231,7 +243,12 @@ function draw(){
  t('点星格放置，按住滑动预览，滑到盘外松手取消。','Tap a star or slide to preview. Release outside to cancel.'),
  t('这里放不下。试试旋转，或换个落点。','No room here. Rotate or pick another spot.'),
  t('已调整方向，点击 ◎ 放下这片。','Piece aligned. Tap ◎ to place it.'),
- t('当前摆法无法铺满，请撤销一步。','No solution from here. Undo a move.')
+ t('给剩下的星片留点空间，撤销一步再试。','Undo one move to make room for the other pieces.'),
+ t('轻点 ◎，让星片亮起来。','Tap ◎ to light up these stars.'),
+ t('试试按 ⟳ 旋转，让形状对上空位。','Try ⟳ Rotate to match the open spaces.'),
+ t('找找这片能放在哪里。','Where could this piece fit?'),
+ t('这里放不下。点 ✧ 提示，看看一种摆法。','Try ✧ Hint to see one possible fit.'),
+ t('试试从角落开始，旋转星片对齐缺口。','Try a corner first. Rotate to match the gap.')
  ][msg]
  $('#undo').textContent=t('↶ 撤销','↶ Undo');$('#undo').disabled=!historyList.length
  $('#rotate').textContent=t('⟳ 旋转','⟳ Rotate');$('#rotate').disabled=win
@@ -273,7 +290,7 @@ document.addEventListener('keydown',e=>{
 })
 $('#rotate').onclick=()=>{clear();pieces[selected]=rotate(pieces[selected]);draw()}
 $('#lang').onclick=()=>{en=!en;draw()}
-$('#undo').onclick=()=>{clear();selected=historyList.pop();for(const p in placed)if(placed[p]===selected)delete placed[p];draw()}
+$('#undo').onclick=()=>{clear();misses=0;selected=historyList.pop();for(const p in placed)if(placed[p]===selected)delete placed[p];draw()}
 $('#help').onclick=()=>{clear();helped=true;let move=solve([selected,...remaining().filter(i=>i!==selected)],placed);if(move){pieces[selected]=move.s;hint=move.c;msg=2}else msg=3;draw()}
 $('#reset').onclick=()=>start()
 $('#next').onclick=()=>{if(day)return $('#levels').click();l=(l+1)%levels.length;start(true)}
@@ -305,5 +322,16 @@ $('#levels').onclick=()=>{
 }
 $('#close').onclick=()=>$('dialog').close()
 $('#daily').onclick=()=>{day=today();l=dailyLevel(day);start(true)}
+// Consume the video move once. Older saves always take priority, even across tabs.
+const entry=typeof location==='undefined'?null:new URL(location.href)
+const language=entry?.searchParams.get('lang')
+if(language==='zh'||language==='en')en=language==='en'
+const lightFirst=entry?.hash==='#light-first'
+if(lightFirst){
+ entry.hash=''
+ try{history.replaceState(null,'',entry.href)}catch{}
+}
+const fresh=l===0&&!day&&!Object.keys(data.games).length&&!Object.keys(data.done).length
 start('boot')
+if(lightFirst&&fresh)place('0,0')
 </script></html>
