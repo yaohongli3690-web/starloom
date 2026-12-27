@@ -1,5 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="./playstats.js" data-game="gull"></script>
+
 <title>鸥湾邮航 · Gullwake Dispatch</title><meta name="description" content="Plan a postal boat route through 12 island puzzles. Deliver letters, ride the tides and reach the lighthouse.">
 <style>
 *{box-sizing:border-box}
@@ -131,11 +133,19 @@ function draw(msg='',hint=-1){
  }else $('#win article').replaceChildren();
  save();
 }
-function start(i){level=i;path=[];draw();tone()}
+let started=false
+function beginRoute(){window.playStats?.round(level+1);started=true}
+function start(i){level=i;path=[];beginRoute();draw();tone()}
 function move(i){
  if(won||path.length>=limit())return;
  if(!moves(at(),path.length).includes(i)){tone(false);draw(t('此刻不能直达。选白圈邻岛，或等潮。','No direct passage. Choose a ringed island or wait.'));return}
+ if(level===0&&!stars[0]&&path.length+1+solve([...path,i]).length>limit()){
+  draw(t('换条路，点黄圈还能送完。','Try the gold ring to finish in time.'),solve()[0]);return
+ }
+ if(!started)beginRoute()
+ window.playStats?.action()
  path.push(i);draw();tone();
+ if(won)window.playStats?.end(true)
 }
 $('#map').onclick=e=>{let g=e.target.closest('.isle');if(g)move(+g.dataset.i)};
 $('#map').onkeydown=e=>{if(['Enter',' '].includes(e.key)&&e.target.matches('.isle')){e.preventDefault();let i=e.target.dataset.i;move(+i);$('[data-i="'+i+'"]').focus()}};
@@ -159,5 +169,6 @@ function choose(){
 $('#levels').onclick=choose;
 $('#help').onclick=()=>popup('<h2>'+t('邮船手册','Captain’s notes')+'</h2><p>'+t('点白圈邻岛移动。到有信封的岛就自动投递。送完所有信后，把船开到右下方的灯塔。','Tap a white-ringed island to sail there and deliver any mail. Visit all envelopes, then dock at the bottom-right lighthouse.')+'</p><p>'+t('第 3 关开始，▲ 航线只在涨潮时开放，▼ 航线只在落潮时开放。没有三角标的航线随时通行。每移动或等潮一次消耗一步，潮汐翻转。','From route 3, ▲ paths open at high tide, ▼ at low tide. Unmarked paths are always open. Sailing or waiting costs one turn and flips the tide.')+'</p><p>'+t('最短路线得三星，多一步得两星。当前最短步数为 ','Take the shortest route for three stars. One extra move earns two. Shortest route is ')+par()+t(' 步。',' moves.')+'</p>');
 if(Array.isArray(mem.path)&&mem.path.length<=limit())for(let i of mem.path){if(!moves(at(),path.length).includes(i)||at()===8&&!rest(path).length)break;path.push(i)}
+if(!Array.isArray(mem.path))beginRoute()
 draw();
 </script></html>

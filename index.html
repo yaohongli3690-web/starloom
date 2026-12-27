@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Starloom · Free Constellation Puzzle Game | 星灯拼图</title>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="./playstats.js" data-game="star"></script>
+<title>Starloom · Free Constellation Puzzle Game | 星灯拼图</title>
 <meta name="description" content="Rotate glowing tiles to complete 30 constellations. Play Starloom free in your browser, with a daily challenge, hints and local save.">
 <link rel="canonical" href="https://yaohongli3690-web.github.io/starloom/">
 <meta property="og:title" content="Starloom — Can you light every star?">
@@ -150,6 +152,8 @@ function validGame(g){
   return points.length===shape.length&&JSON.stringify(normalize(points))===JSON.stringify(saved)
  })
 }
+let countedRound=false
+function beginPlay(){window.playStats?.round(l+1);countedRound=true}
 function start(resume=false){
  const [map,angles]=levels[l];let rows=map.split('/');n=rows.length;targets=[];pieces=[]
  if(day&&day!==data.legacyDay&&Math.floor(day/108)%2)rows=rows.map(r=>[...r].reverse().join(''))
@@ -161,6 +165,8 @@ function start(resume=false){
  if(resume&&validGame(old)&&(!data.done[slot()]||old.selected!=null||resume==='boot')){
   helped=old.helped!==false;placed=old.placed;pieces=old.pieces;historyList=old.historyList;selected=old.selected
  }
+ countedRound=false
+ if(resume!=='boot'||!old)beginPlay()
  clear();draw()
 }
 function clear(){hint=[];msg=0}
@@ -201,12 +207,18 @@ function coach(){
   hint=move.c;helped=true;msg=4
  }else if(!msg)msg=6
 }
-function place(pos){
+function place(pos,fromVideo=false){
  if(selected==null)return
  clear();let c=cells(pieces[selected],pos)
  if(!legal(c,placed)){msg=1;misses++}
- else{misses=0;historyList.push(selected);c.forEach(p=>placed[p]=selected);selected=remaining()[0];chime(selected==null?[392,494,587,784,988]:[392+historyList.length*48])}
+ else{
+  if(!fromVideo){
+   if(!countedRound)beginPlay()
+   window.playStats?.action()
+  }
+  misses=0;historyList.push(selected);c.forEach(p=>placed[p]=selected);selected=remaining()[0];chime(selected==null?[392,494,587,784,988]:[392+historyList.length*48])}
  draw()
+ if(selected==null&&countedRound){window.playStats?.end(true);countedRound=false}
 }
 function draw(){
  cancelSlide();coach();save()
@@ -333,5 +345,5 @@ if(lightFirst){
 }
 const fresh=l===0&&!day&&!Object.keys(data.games).length&&!Object.keys(data.done).length
 start('boot')
-if(lightFirst&&fresh)place('0,0')
+if(lightFirst&&fresh)place('0,0',true)
 </script></html>

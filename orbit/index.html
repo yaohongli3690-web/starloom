@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="./playstats.js" data-game="orbit"></script>
+
 <meta name="theme-color" content="#090c23">
 <meta name="description" content="环星接驳，单键太空时机挑战。Time your launch to rescue 34 astronauts across 9 orbital missions. Free to play on mobile or desktop.">
 <title>环星接驳 · Orbit Lifeline</title>
@@ -127,7 +129,10 @@ const colors=[['#ffe9aa','#ff8972','#83387b'],['#c5fff9','#31d1c7','#3159aa'],['
 let level,t,angle,crew,miss,mode,paused,flight,flash,last,chain,perfect,earned
 const dAngle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
 function config(n){return {size:2+Math.floor(n/2),speed:1.05+n*.118,drift:n<2?0:.12+n*.022,tol:.32-n*.016}}
+let practice=false
 function reset(n){
+ window.playStats?.round(n+1)
+ practice=n===0&&!wins[0]
  level=n;t=0;angle=-Math.PI/2;miss=chain=perfect=earned=0;mode='play';paused=false;flight=null;flash=0;last=performance.now()
  const cfg=config(n)
  crew=Array.from({length:cfg.size},(_,i)=>({a:angle+1.1+i*TAU/cfg.size,w:cfg.drift*(i%2&&n>=4?1:-1),alive:true}))
@@ -153,7 +158,7 @@ function ui(){
  $('count').textContent=crew.filter(c=>!c.alive).length+' / '+crew.length
  $('lives').textContent='◆'.repeat(3-miss)+'◇'.repeat(miss)
  $('score').textContent=wins.reduce((a,b)=>a+b,0)+' / 27'
- $('help').textContent=T('点击星图或按空格 · 三次落空需重试','Tap orbit or Space · 3 misses end run')
+ $('help').textContent=practice?T('首次发射不耗盾 · 等绿环','First shot is safe · Wait for green'):T('点击星图或按空格 · 三次落空需重试','Tap orbit or Space · 3 misses end run')
  $('best').textContent=T('精准 ','Bullseyes ')+perfect
  $('cover').hidden=!paused&&['play','flight'].includes(mode)
  $('result').textContent=paused?T('轨道暂停','Paused'):mode==='lost'?T('护盾耗尽','Shields down'):mode==='final'?T('全员归航','Fleet safe!'):T('救援成功','Crew safe!')
@@ -192,7 +197,7 @@ function draw(){
  let btn=$('launch')
  btn.dataset.ready=ready?'1':'0';btn.dataset.mode=paused?'paused':mode
  text('launch',paused?T('继续','Resume'):mode==='flight'?T('发射中','Launching'):mode==='lost'?T('再试一次','Retry'):mode==='won'?T('下一个星区','Next sector'):mode==='final'?T('重新启航','Play again'):ready?T('锁定！立即发射','Locked! Launch'):T('发射救援舱','Launch capsule'))
- text('hint',paused?T('进度已暂停','Flight paused'):mode==='won'||mode==='final'?T('每次落空损失一枚星章','Keep all three stars by avoiding misses'):mode==='lost'?T('每次落空都会扩大下一次的瞄准范围','Each miss widens the lock zone'):mode==='flight'?(flight.hit?T('正在回收…','Retrieving…'):T('正在搜索…','Searching…')):flash>0?(flight.hit?(flight.err<.09?T('精准命中！','Bullseye!'):T('接回一名队员！','Crewmate safe!')):T('落空 · 瞄准范围扩大','Miss · Wider lock zone')):level<2?T('等虚线扫到宇航员，圆环变绿时发射','Launch when the dotted line turns the suit ring green'):T('队员在漂移，绿环亮起时发射','Crew drifting · Launch on a green ring'))
+ text('hint',paused?T('进度已暂停','Flight paused'):mode==='won'||mode==='final'?T('每次落空损失一枚星章','Keep all three stars by avoiding misses'):mode==='lost'?T('每次落空都会扩大下一次的瞄准范围','Each miss widens the lock zone'):mode==='flight'?(flight.hit?T('正在回收…','Retrieving…'):T('正在搜索…','Searching…')):flash>0?(flight.hit?(flight.err<.09?T('精准命中！','Bullseye!'):T('接回一名队员！','Crewmate safe!')):flight.freeMiss?T('护盾完好 · 等绿环再发射','Shields safe · Wait for green'):T('落空 · 瞄准范围扩大','Miss · Wider lock zone')):level<2?T('等虚线扫到宇航员，圆环变绿时发射','Launch when the dotted line turns the suit ring green'):T('队员在漂移，绿环亮起时发射','Crew drifting · Launch on a green ring'))
 }
 function finishShot(){
  const f=flight
@@ -203,12 +208,14 @@ function finishShot(){
   tone(520+chain*35);tone(780+chain*35,.2,.09)
   const x=Math.cos(f.pick.a)*210,y=Math.sin(f.pick.a)*210
   $('sparks').innerHTML=Array.from({length:12},(_,i)=>'<circle fill="'+(i%2?'#ffd785':'#72ffea')+'" cx="'+x+'" cy="'+y+'" r="3"><animate attributeName="cx" to="'+(x+Math.cos(i*TAU/12)*36)+'" dur=".43s" fill="freeze"/><animate attributeName="cy" to="'+(y+Math.sin(i*TAU/12)*36)+'" dur=".43s" fill="freeze"/><animate attributeName="r" to="0" dur=".43s" fill="freeze"/></circle>').join('')
- } else {miss++;chain=0;tone(150,.32)}
+ } else {if(!practice)miss++;chain=0;tone(150,.32)}
+ flight.freeMiss=practice&&!f.hit;practice=false
  flash=.75;mode='play'
- if(miss===3)mode='lost'
+ if(miss===3){mode='lost';window.playStats?.end(false)}
  if(crew.every(c=>!c.alive)){
   earned=3-miss;wins[level]=Math.max(wins[level],earned);save()
   mode=level===8?'final':'won'
+  window.playStats?.end(true)
   tone(1050,.3,.23)
  }
  ui()
@@ -217,6 +224,7 @@ function fire(){
  if(paused){togglePause();return}
  if(mode==='flight')return
  if(mode!=='play'){reset(mode==='won'?level+1:mode==='final'?0:level);return}
+ window.playStats?.action()
  flight={...target(),age:0};mode='flight';tone(340);draw()
 }
 function togglePause(){

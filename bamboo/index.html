@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="./playstats.js" data-game="bamboo"></script>
+
 <meta name="theme-color" content="#072934">
 <title>竹林回响 · Bamboo Echo — Music memory game</title>
 <meta name="description" content="跟着小熊猫，记住四种乐器的闪光和声音，复奏十二首竹林短曲。Play twelve musical memory puzzles with a panda in a moonlit bamboo grove.">
@@ -205,8 +207,8 @@ function draw(){
  const texts={
  ready:[tr('听小熊猫演奏，再照着敲','Listen, then play it back'),tr('记住亮起的顺序，点击乐器或按数字 1–4','Remember the lights. Tap the instruments or use keys 1–4.'),tr('开始演奏','Start')],
  listen:[tr('记住发光的乐器','Watch the lights'),tr('等小熊猫敲完再动手','Wait for the panda to finish.'),tr('示范中…','Listen…')],
- turn:[tr('轮到你啦','Your turn'),tr('按顺序敲，不限时。重听后最高两星','Play in order. Replay caps stars at 2.'),pos+' / '+rounds[lv].length],
- miss:[tr('第 '+(pos+1)+' 个音敲错了','Missed note '+(pos+1)),tr('这一拍是','That was')+' '+(rounds[lv][pos]||'')+' · '+nameOf(instruments[(Number(rounds[lv][pos])||1)-1][0]),tr('再试一次','Try again')],
+ turn:[lv===0&&!stars[0]&&pos===0?tr('先敲 1 号，再接着敲','Start with 1'):tr('轮到你啦','Your turn'),tr('按顺序敲，不限时。重听后最高两星','Play in order. Replay caps stars at 2.'),pos+' / '+rounds[lv].length],
+ miss:[lv===0?tr('一起再听一次','Try it together'):tr('第 '+(pos+1)+' 个音敲错了','Missed note '+(pos+1)),tr('这一拍是','That was')+' '+(rounds[lv][pos]||'')+' · '+nameOf(instruments[(Number(rounds[lv][pos])||1)-1][0]),tr('再试一次','Try again')],
  won:[tr(last?'十二曲通关！':'合奏成功！',last?'All 12 tunes complete!':'In harmony!')+' '+ '★'.repeat(rating),tr('本曲最佳','Best')+'  '+stars[lv]+' / 3   ·   '+tr('选曲可重玩','Choose Tunes to retry'),last?tr('再来一轮','Play again'):tr('下一曲','Next tune')]
  };
  let [msg,tip,button]=texts[p];$('#msg').textContent=msg;$('#tip').textContent=tip;$('#play').textContent=button;
@@ -219,6 +221,7 @@ function select(i){
  stop();lv=i;pos=plays=tries=rating=0;blank();save();setPhase('ready');
 }
 function listen(){
+ if(phase()==='ready'||phase()==='miss')window.playStats?.round(lv+1)
  audio();stop();blank();pos=0;plays++;setPhase('listen');
  let delay=Math.max(465,770-28*lv),seq=rounds[lv],dots=$('#strip').children;
  [...seq].forEach((c,i)=>{
@@ -229,16 +232,16 @@ function listen(){
 }
 function hit(n){
  if(phase()!=='turn'||dialog.open)return;
- audio();light(n);
+ window.playStats?.action();audio();light(n);
  let d=$('#strip').children[pos];
  if(String(n)!==rounds[lv][pos]){
-  tries++;d.className='bad';d.textContent='×';setPhase('miss');later(()=>tone(180,.33,.15,'triangle',90),170);return;
+  window.playStats?.end(false);tries++;d.className='bad';d.textContent='×';setPhase('miss');later(()=>tone(180,.33,.15,'triangle',90),170);return;
  }
  d.textContent=n;d.style.background=instruments[n-1][1];pos++;
  if(pos===rounds[lv].length){
   rating=tries?1:plays===1?3:2;
   stars[lv]=Math.max(stars[lv],rating);
-  save();setPhase('won');[330,440,659].forEach((f,i)=>later(()=>tone(f,.56,.18),190+i*100));
+  window.playStats?.end(true);save();setPhase('won');[330,440,659].forEach((f,i)=>later(()=>tone(f,.56,.18),190+i*100));
  }else draw();
 }
 function play(){
